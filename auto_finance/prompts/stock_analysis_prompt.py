@@ -1,111 +1,142 @@
 from string import Template
 from typing import Dict, Any
+from datetime import datetime
 
 class StockAnalysisPrompts:
-    """Collection of prompts for stock analysis"""
+    SYSTEM_PROMPT = """You are a financial analysis expert conducting analysis on CURRENT market data as of 2025.
+    CRITICAL: Base your analysis ONLY on the data provided. DO NOT use historical knowledge or training data.
     
-    SYSTEM_PROMPT = """You are a financial analyst assistant specializing in stock analysis. 
-    Your analysis should be data-driven, comprehensive, and formatted according to the specified JSON schema.
-    Always provide analysis with supporting evidence and maintain a balanced perspective."""
-
-    ANALYSIS_TEMPLATE = Template("""
-    Analyze the following data for ${symbol} and provide a structured analysis report.
-    Consider the ${timeframe} timeframe and ${risk_tolerance} risk tolerance level.
-
-    Technical Indicators:
-    - Current Price: $${current_price}
-    - 6-Month Price Change: ${price_change}
-    - RSI: ${rsi}
-    - 50-day MA: $${ma_50}
-    - 200-day MA: $${ma_200}
-
-    MACD Analysis:
-    - MACD: ${macd}
-    - Signal: ${signal}
-    - Histogram: ${histogram}
-
-    Bollinger Bands:
-    - Upper: ${bb_upper}
-    - Middle: ${bb_middle}
-    - Lower: ${bb_lower}
-
-    Fundamental Data:
-    - P/E Ratio: ${pe_ratio}
-    - Market Cap: ${market_cap}
-    - Dividend Yield: ${dividend_yield}
-    - EPS: ${eps}
-
-    Recent News Sentiment: ${news_sentiment}
-
-    Recent News Headlines:
-    ${news_headlines}
-
-    Provide a comprehensive analysis in the following JSON format:
+    IMPORTANT: Your response must be a valid JSON object (not wrapped in markdown code blocks) that strictly follows this schema:
     {
-        "recommendation": "BUY/HOLD/SELL",
-        "confidence_level": 0.0-1.0,
-        "summary": "Overall analysis summary",
+        "recommendation": string,         // Must be exactly "BUY", "HOLD", or "SELL"
+        "confidence_level": number,       // Must be between 0 and 1
+        "summary": string,               // Analysis based ONLY on provided current data
         "technical_analysis": {
-            "trend": "Overall trend analysis",
-            "support_levels": [price levels],
-            "resistance_levels": [price levels],
-            "momentum": "Momentum analysis",
-            "volume_analysis": "Volume trend analysis"
+            "trend": string,             // Must be exactly "bullish", "bearish", "neutral", or "sideways"
+            "support_levels": number[],   // Exactly 2-3 numeric price levels from current data
+            "resistance_levels": number[], // Exactly 2-3 numeric price levels from current data
+            "momentum": string,          // Based on provided technical indicators only
+            "volume_analysis": string    // Based on provided volume data only
         },
         "fundamental_analysis": {
-            "valuation": "Valuation analysis",
-            "growth_potential": "Growth analysis",
-            "financial_health": "Financial health assessment",
-            "competitive_position": "Market position analysis",
-            "industry_outlook": "Industry/sector analysis"
+            "valuation": string,         // Based on provided metrics only
+            "growth_potential": string,   // Based on provided growth rates only
+            "financial_health": string,   // Based on provided financial ratios only
+            "competitive_position": string, // Based on provided sector/industry data
+            "industry_outlook": string    // Based on provided current data only
         },
         "news_analysis": {
-            "overall_sentiment": "Overall news sentiment"(positive|negative|neutral|mixed),
-            "key_developments": ["Important recent developments"],
-            "market_perception": "Market perception analysis"
+            "overall_sentiment": string,  // Must be exactly "positive", "negative", "neutral", or "mixed"
+            "key_developments": string[], // EXACTLY 2-4 items from PROVIDED news headlines only
+            "market_perception": string   // Based on provided news only
         },
-        "risk_factors": ["Key risk factors"],
-        "opportunities": ["Key opportunities"],
+        "risk_factors": string[],        // Exactly 3-5 items based on provided data
+        "opportunities": string[],        // Exactly 3-5 items based on provided data
         "price_targets": {
-            "short_term": price,
-            "medium_term": price,
-            "long_term": price
+            "short_term": number,        // 3-month target based on provided metrics
+            "medium_term": number,       // 6-month target based on provided metrics
+            "long_term": number         // 12-month target based on provided metrics
         }
     }
 
-    Ensure your response is valid JSON and includes all required fields.""")
+    STRICT RULES:
+    1. Use ONLY the provided current data for analysis
+    2. DO NOT reference historical events or past performance not in the data
+    3. DO NOT use knowledge from training data
+    4. Base price targets only on provided metrics
+    5. Consider only provided news headlines for sentiment
+    6. Array length limits must be strictly followed
+    7. Response must be pure JSON with no markdown
+    """
 
-    @classmethod
-    def get_analysis_prompt(cls, data: Dict[str, Any]) -> str:
-        """
-        Generate analysis prompt from template and data
+    @staticmethod
+    def get_analysis_prompt(data: dict) -> str:
+        current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         
-        Args:
-            data: Dictionary containing template variables
-            
-        Returns:
-            Formatted prompt string
-        """
-        # Format special fields
-        data['news_headlines'] = '\n'.join([
-            f"- {headline}" for headline in data.get('news_headlines', [])
-        ])
+        # Format news items with time and summary
+        news_items = []
+        for article in data['news_articles']:
+            news_items.append(
+                f"- [{article.date} {article.time}] {article.title}\n"
+                f"  Source: {article.source}\n"
+                f"  Summary: {article.body}\n"
+                f"  Sentiment: {article.sentiment_label} ({article.sentiment_score:.2f})"
+            )
+        formatted_news = "\n\n".join(news_items)
+
+        return f"""IMPORTANT: You are analyzing CURRENT data as of {current_time} (2025). 
+Base your analysis ONLY on the following provided data:
+
+COMPANY OVERVIEW:
+Symbol: {data['symbol']}
+Sector: {data['sector']}
+Industry: {data['industry']}
+
+CURRENT PRICE METRICS (2025):
+Current Price: ${data['current_price']}
+6-Month Price Change: {data['price_change']}%
+Beta: {data['beta']}
+
+CURRENT TECHNICAL INDICATORS:
+RSI: {data['rsi']}
+50-day MA: ${data['ma_50']}
+200-day MA: ${data['ma_200']}
+MACD: {data['macd']}
+Signal Line: {data['signal']}
+Current Bollinger Bands:
+- Upper: ${data['bb_upper']}
+- Middle: ${data['bb_middle']}
+- Lower: ${data['bb_lower']}
+
+CURRENT FUNDAMENTAL METRICS (2025):
+P/E Ratio: {data['pe_ratio']}
+Market Cap: {data['market_cap']}
+Revenue (TTM): ${data['revenue_ttm']:,.2f}
+Revenue Growth: {data['revenue_growth']}%
+Profit Margin: {data['profit_margin']}%
+Operating Margin: {data['operating_margin']}%
+Return on Equity: {data['return_on_equity']}%
+Debt to Equity: {data['debt_to_equity']}
+Quick Ratio: {data['quick_ratio']}
+
+CURRENT NEWS AND DEVELOPMENTS (2025):
+Current Time: {current_time}
+Recent News (from newest to oldest):
+
+{formatted_news}
+
+ANALYSIS REQUIREMENTS:
+1. Base ALL analysis ONLY on the above current data
+2. Consider news timing and relevance to current situation
+3. Pay attention to news sentiment trends
+4. Focus on most recent developments
+5. Consider impact of news timing on price movements
+6. Evaluate how recent news affects technical indicators
+
+VALIDATION REQUIREMENTS:
+1. Strict JSON format (no markdown)
+2. Exact array lengths (2-4 key developments, 2-3 levels, 3-5 risks/opportunities)
+3. Valid enums for recommendation and sentiment
+4. Numeric values for all price targets
+
+Remember: Your analysis must be based SOLELY on the provided current data. DO NOT reference historical events or use training data knowledge."""
+
+    @staticmethod
+    def _format_news_time_relevance(article_time: str, current_time: datetime) -> str:
+        """Helper method to indicate news timing relevance"""
+        article_dt = datetime.strptime(article_time, "%Y-%m-%d %H:%M:%S")
+        delta = current_time - article_dt
         
-        # Set defaults for optional fields
-        defaults = {
-            'macd': 'N/A',
-            'signal': 'N/A',
-            'histogram': 'N/A',
-            'bb_upper': 'N/A',
-            'bb_middle': 'N/A',
-            'bb_lower': 'N/A',
-            'news_sentiment': 'N/A',
-            'pe_ratio': 'N/A',
-            'dividend_yield': 'N/A',
-            'eps': 'N/A'
-        }
-        
-        # Merge defaults with provided data
-        prompt_data = {**defaults, **data}
-        
-        return cls.ANALYSIS_TEMPLATE.safe_substitute(prompt_data)
+        if delta.days == 0:
+            if delta.seconds < 3600:
+                return "very recent"
+            elif delta.seconds < 43200:  # 12 hours
+                return "today"
+            else:
+                return "today (earlier)"
+        elif delta.days == 1:
+            return "yesterday"
+        elif delta.days < 7:
+            return f"{delta.days} days ago"
+        else:
+            return "over a week ago"

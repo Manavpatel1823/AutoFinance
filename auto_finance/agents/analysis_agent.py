@@ -1,74 +1,59 @@
-import logging
 from typing import Dict, List, Any, Optional
-from langchain.tools import Tool
-from langchain_core.messages import HumanMessage, SystemMessage
-import pandas as pd
-import yfinance as yf
+from datetime import datetime
+import logging
+from langchain_core.messages import HumanMessage
 
-from auto_finance.tools.market_data import MarketDataTool, StockData
-from auto_finance.tools.news_data import NewsDataTool, NewsArticle
-from auto_finance.tools.technical_indicators import TechnicalAnalysis
 from auto_finance.agents.base import BaseAgent
-from auto_finance.agents.types import AgentResponse, AnalysisRequest
+from auto_finance.agents.types import (
+    AnalysisRequest,
+    StockAnalysis,
+    AnalysisMetrics,
+    AgentResponse
+)
+from auto_finance.tools.market_data import MarketDataTool, StockData
+from auto_finance.tools.news_data import NewsDataTool
 from auto_finance.prompts.stock_analysis_prompt import StockAnalysisPrompts
-from auto_finance.schemas.analysis_schema import StockAnalysisResponse
+from auto_finance.exceptions import APIError
 
 class StockAnalysisAgent(BaseAgent):
-    """Agent for comprehensive stock analysis"""
+    """Agent for analyzing stocks and providing recommendations"""
     
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+    def __init__(
+        self,
+        llm_adapter,
+        market_tool: MarketDataTool,
+        news_tool: NewsDataTool,
+        *args,
+        **kwargs
+    ):
+        super().__init__(llm_adapter, *args, **kwargs)
+        self.market_tool = market_tool
+        self.news_tool = news_tool
 
-        self.market_tool = MarketDataTool()
-        self.news_tool = NewsDataTool()
-        
-        # Add tools to the agent
-        self.tools = [
-            Tool(
-                name="get_stock_data",
-                func=self.market_tool.get_stock_data,
-                description="Get stock market data including price and fundamentals"
-            ),
-            Tool(
-                name="get_stock_news",
-                func=self.news_tool.get_stock_news,
-                description="Get recent news articles about a stock"
-            )
-        ]
-    
-    def _get_historical_data(self, symbol: str, period: str = "6mo") -> pd.DataFrame:
-        """Get historical OHLCV data for technical analysis"""
-        stock = yf.Ticker(symbol)
-        hist = stock.history(period=period)
-        return hist
-    
-    def _gather_technical_data(self, symbol: str) -> Dict[str, Any]:
-        """Gather and process technical indicators"""
-        # Get historical data
-        hist_data = self._get_historical_data(symbol)
-        
-        # Initialize technical analysis with historical data
-        technical = TechnicalAnalysis(hist_data)
-        return technical.run_analysis()
-    
     def run(self, request: AnalysisRequest) -> AgentResponse:
         """
-        Perform comprehensive stock analysis
+        Run stock analysis
         
         Args:
-            request: AnalysisRequest object containing analysis parameters
+            request: Analysis request parameters
             
         Returns:
-            AgentResponse with detailed analysis and recommendations
+            AgentResponse containing analysis results
         """
         try:
             # Gather data
             stock_data = self._gather_stock_data(request.symbol)
-            news_data = self._gather_news_data(request.symbol) if request.include_news else []
-            technical_data = self._gather_technical_data(request.symbol) if request.include_technicals else {}
+            news_data = self._gather_news_data(request.symbol)
+            technical_data = self._gather_technical_data(request.symbol)
             
-            # Get LLM analysis
-            analysis = self._analyze_stock(request, stock_data, news_data, technical_data)
+            # Perform analysis
+            analysis = self._analyze_stock(
+                request,
+                stock_data,
+                news_data,
+                technical_data
+            )
+            
             return AgentResponse(
                 success=True,
                 message="Analysis completed successfully",
@@ -76,55 +61,38 @@ class StockAnalysisAgent(BaseAgent):
             )
             
         except Exception as e:
-            logging.error(f"Analysis failed: {str(e)}", exc_info=True)
+            logging.error(f"Error in stock analysis: {str(e)}")
             return AgentResponse(
                 success=False,
                 message="Analysis failed",
                 error=str(e)
             )
-    
+
     def _gather_stock_data(self, symbol: str) -> StockData:
         """Gather comprehensive stock data"""
-        return self.market_tool.get_stock_data(symbol)
-    
-    def _gather_news_data(self, symbol: str) -> List[NewsArticle]:
-        """Gather and process news data"""
-        news = self.news_tool.get_stock_news(symbol, max_articles=20)
-        sentiment = self.news_tool.analyze_sentiment(news)
-        return {'articles': news, 'sentiment': sentiment}
-
-    def _analyze_stock(
-        self,
-        request: AnalysisRequest,
-        stock_data: StockData,
-        news_data: Dict[str, Any],
-        technical_data: Dict[str, Any]
-    ) -> StockAnalysisResponse:
-        """Perform comprehensive stock analysis"""
-        # Prepare prompt data
-        prompt_data = self._prepare_prompt_data(
-            request, stock_data, news_data, technical_data
-        )
-        
-        # Get prompts
-        system_prompt = StockAnalysisPrompts.SYSTEM_PROMPT
-        analysis_prompt = StockAnalysisPrompts.get_analysis_prompt(prompt_data)
-        
-        # Get LLM analysis
-        messages = [
-            HumanMessage(content=system_prompt),
-            HumanMessage(content=analysis_prompt)
-        ]
-        
-        response = self.llm.invoke(messages)
-        # Parse and validate response
         try:
-            analysis = StockAnalysisResponse.parse_raw_response(response.content)
-            return analysis
-        except ValueError as e:
-            logging.error(f"Failed to parse LLM response: {str(e)}")
-            raise
-    
+            return self.market_tool.get_stock_data(symbol)
+        except Exception as e:
+            logging.error(f"Error gathering stock data: {str(e)}")
+            raise APIError(f"Failed to fetch stock data: {str(e)}")
+
+    def _gather_news_data(self, symbol: str) -> Dict[str, Any]:
+        """Gather and process news data"""
+        try:
+            news = self.news_tool.get_stock_news(symbol, max_articles=20)
+            return {'articles': news}
+        except Exception as e:
+            logging.error(f"Error gathering news data: {str(e)}")
+            raise APIError(f"Failed to fetch news data: {str(e)}")
+
+    def _gather_technical_data(self, symbol: str) -> Dict[str, Any]:
+        """Gather technical analysis data"""
+        try:
+            return self.market_tool.get_technical_indicators(symbol)
+        except Exception as e:
+            logging.error(f"Error gathering technical data: {str(e)}")
+            raise APIError(f"Failed to fetch technical data: {str(e)}")
+
     def _prepare_prompt_data(
         self,
         request: AnalysisRequest,
@@ -133,174 +101,102 @@ class StockAnalysisAgent(BaseAgent):
         technical_data: Dict[str, Any]
     ) -> Dict[str, Any]:
         """Prepare data for prompt template"""
-        # Format market cap
-        market_cap = self._format_market_cap(stock_data.market_cap)
-        
-        # Format dividend yield
-        dividend_yield = (
-            f"{stock_data.dividend_yield:.2f}%" 
-            if stock_data.dividend_yield is not None 
-            else "N/A"
-        )
-        
-        # Get MACD data
-        macd_data = technical_data.get('macd', {})
-        bb_data = technical_data.get('bollinger_bands', {})
-        
         return {
             'symbol': request.symbol,
-            'timeframe': request.timeframe,
-            'risk_tolerance': request.risk_tolerance,
+            'sector': stock_data.sector,
+            'industry': stock_data.industry,
             'current_price': f"{stock_data.current_price:.2f}",
-            'price_change': f"{stock_data.price_change_6m:.1f}%",
+            'price_change': f"{stock_data.price_change_6m:.1f}",
+            'beta': f"{stock_data.beta:.2f}",
             'rsi': f"{stock_data.rsi:.1f}",
             'ma_50': f"{stock_data.ma_50:.2f}",
             'ma_200': f"{stock_data.ma_200:.2f}",
-            'macd': macd_data.get('macd', 'N/A'),
-            'signal': macd_data.get('signal', 'N/A'),
-            'histogram': macd_data.get('histogram', 'N/A'),
-            'bb_upper': bb_data.get('upper', 'N/A'),
-            'bb_middle': bb_data.get('middle', 'N/A'),
-            'bb_lower': bb_data.get('lower', 'N/A'),
+            'macd': technical_data.get('macd', {}).get('macd', 'N/A'),
+            'signal': technical_data.get('macd', {}).get('signal', 'N/A'),
+            'bb_upper': technical_data.get('bollinger_bands', {}).get('upper', 'N/A'),
+            'bb_middle': technical_data.get('bollinger_bands', {}).get('middle', 'N/A'),
+            'bb_lower': technical_data.get('bollinger_bands', {}).get('lower', 'N/A'),
             'pe_ratio': stock_data.pe_ratio,
-            'market_cap': market_cap,
-            'dividend_yield': dividend_yield,
-            'eps': stock_data.eps,
-            'news_sentiment': news_data.get('sentiment', (0, 'neutral'))[1],
-            'news_headlines': [
-                article.title for article in news_data.get('articles', [])[:5]
-            ]
+            'market_cap': self._format_market_cap(stock_data.market_cap),
+            'revenue_ttm': stock_data.revenue_ttm,
+            'revenue_growth': stock_data.revenue_growth,
+            'profit_margin': stock_data.profit_margin,
+            'operating_margin': stock_data.operating_margin,
+            'return_on_equity': stock_data.return_on_equity,
+            'debt_to_equity': stock_data.debt_to_equity,
+            'quick_ratio': stock_data.quick_ratio,
+            'news_articles': news_data.get('articles', []),
+            'current_time': datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         }
-    
-    def _format_market_cap(self, market_cap: Optional[float]) -> str:
-        """Format market cap in billions/millions"""
-        if not market_cap:
-            return "N/A"
-        
-        if market_cap >= 1e9:
-            return f"${market_cap/1e9:.1f}B"
-        else:
-            return f"${market_cap/1e6:.1f}M"
-    
-    def _calculate_technical_score(
+
+    def _analyze_stock(
         self,
+        request: AnalysisRequest,
         stock_data: StockData,
+        news_data: Dict[str, Any],
         technical_data: Dict[str, Any]
-    ) -> float:
-        """Calculate technical analysis score (0-10)"""
-        score = 5.0  # Start with neutral score
-        
-        # Trend analysis
-        if stock_data.ma_50 > stock_data.ma_200:
-            score += 1  # Positive trend
-        else:
-            score -= 1  # Negative trend
-        
-        # RSI analysis
-        if 30 <= stock_data.rsi <= 70:
-            score += 1  # Healthy RSI
-        elif stock_data.rsi < 30:
-            score += 0.5  # Oversold
-        else:
-            score -= 1  # Overbought
-        
-        # MACD analysis
-        if technical_data.get('macd', {}).get('histogram', 0) > 0:
-            score += 1
-        
-        # Bollinger Bands analysis
-        bb = technical_data.get('bollinger_bands', {})
-        if stock_data.current_price < bb.get('lower', float('inf')):
-            score += 1  # Below lower band
-        elif stock_data.current_price > bb.get('upper', 0):
-            score -= 1  # Above upper band
-        
-        return max(0, min(10, score))  # Ensure score is between 0-10
-    
-    def _calculate_fundamental_score(self, stock_data: StockData) -> float:
-        """Calculate fundamental analysis score (0-10)"""
-        score = 5.0  # Start with neutral score
-        
-        # P/E Ratio analysis
-        if stock_data.pe_ratio:
-            if 0 < stock_data.pe_ratio < 15:
-                score += 2  # Attractive P/E
-            elif 15 <= stock_data.pe_ratio < 25:
-                score += 1  # Reasonable P/E
-            elif stock_data.pe_ratio >= 35:
-                score -= 1  # High P/E
-        
-        # Dividend analysis
-        if stock_data.dividend_yield:
-            if stock_data.dividend_yield > 4:
-                score += 1.5  # High dividend
-            elif stock_data.dividend_yield > 2:
-                score += 1  # Good dividend
-        
-        # Market cap analysis (prefer established companies)
-        if stock_data.market_cap:
-            if stock_data.market_cap > 200e9:  # Large cap
-                score += 1
-            elif stock_data.market_cap < 2e9:  # Small cap
-                score -= 0.5
-        
-        return max(0, min(10, score))  # Ensure score is between 0-10
-    
-    def _calculate_sentiment_score(self, news_data: Dict[str, Any]) -> float:
-        """Calculate news sentiment score (0-10)"""
-        base_score = 5.0
-        sentiment = news_data.get('sentiment', 0)
-        
-        # Convert sentiment (-1 to 1) to score (0-10)
-        score = base_score + (sentiment * 5)
-        
-        return max(0, min(10, score))  # Ensure score is between 0-10
-    
-    def _format_market_cap(self, market_cap: Optional[float]) -> str:
-        """Format market cap in billions/millions"""
-        if not market_cap:
-            return "N/A"
-        
-        if market_cap >= 1e9:
-            return f"${market_cap/1e9:.1f}B"
-        else:
-            return f"${market_cap/1e6:.1f}M"
-    
-    def _format_news_headlines(self, articles: List[NewsArticle]) -> str:
-        """Format news headlines for prompt"""
-        if not articles:
-            return "No recent news available"
-        
-        headlines = []
-        for article in articles[:5]:  # Latest 5 articles
-            # Safely handle date formatting
+    ) -> StockAnalysis:
+        """Perform comprehensive stock analysis"""
+        try:
+            # Prepare prompt data
+            prompt_data = self._prepare_prompt_data(
+                request, stock_data, news_data, technical_data
+            )
+            
+            # Get prompts
+            system_prompt = StockAnalysisPrompts.SYSTEM_PROMPT
+            analysis_prompt = StockAnalysisPrompts.get_analysis_prompt(prompt_data)
+            
+            print("** PROMPT **")
+            print(system_prompt)
+            print(analysis_prompt)
+            print("** END PROMPT **")
+            # Get LLM analysis
+            messages = [
+                HumanMessage(content=system_prompt),
+                HumanMessage(content=analysis_prompt)
+            ]
+            
+
+            response = self.llm.invoke(messages)
+            print("** RESPONSE **")
+            print(response.content)
+            print("** END RESPONSE **")
+            # Parse and validate response
             try:
-                date_str = article.date
-                title = article.title if article.title else "No title available"
-                headlines.append(f"- {title} ({date_str})")
-            except AttributeError:
-                continue
-        return "\n".join(headlines) if headlines else "No recent news available"
-    
-    def _parse_llm_analysis(self, llm_response: str) -> Dict[str, Any]:
+                analysis = StockAnalysis.parse_raw(response.content)
+                return analysis
+            except Exception as e:
+                logging.error(f"Failed to parse LLM response: {str(e)}")
+                raise ValueError(f"Invalid LLM response format: {str(e)}")
+                
+        except Exception as e:
+            logging.error(f"Error in stock analysis: {str(e)}")
+            raise
+
+    @staticmethod
+    def _format_market_cap(market_cap: Optional[float]) -> str:
         """
-        Parse LLM response into structured data
-        Note: This implementation would need to be customized based on your LLM's output format
+        Format market cap into human readable string
+        
+        Args:
+            market_cap: Market capitalization value
+            
+        Returns:
+            Formatted string (e.g., "$1.2T" or "$45.6B")
         """
-        # This is a simplified parser - you would need to implement proper parsing
-        # based on your LLM's output structure
-        return {
-            'recommendation': 'HOLD',
-            'confidence_level': 0.8,
-            'summary': llm_response,
-            'technical_analysis': {},
-            'fundamental_analysis': {},
-            'news_analysis': {},
-            'risk_factors': [],
-            'opportunities': [],
-            'price_targets': {
-                'short_term': 0,
-                'medium_term': 0,
-                'long_term': 0
-            }
-        }
+        if market_cap is None:
+            return "N/A"
+            
+        try:
+            if market_cap >= 1e12:  # Trillion
+                return f"${market_cap/1e12:.1f}T"
+            elif market_cap >= 1e9:  # Billion
+                return f"${market_cap/1e9:.1f}B"
+            elif market_cap >= 1e6:  # Million
+                return f"${market_cap/1e6:.1f}M"
+            else:
+                return f"${market_cap:,.0f}"
+        except Exception as e:
+            logging.warning(f"Error formatting market cap: {str(e)}")
+            return "N/A"

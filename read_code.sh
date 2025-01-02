@@ -16,7 +16,7 @@ if [ ! -d "$DIRECTORY" ]; then
 fi
 
 # Initialize the output file
-echo "Python files content from directory: $DIRECTORY" > "$OUTPUT_FILE"
+echo "Python files content from directory: $DIRECTORY" >> "$OUTPUT_FILE"
 echo "==========================================" >> "$OUTPUT_FILE"
 
 # Find and process Python files excluding __init__.py

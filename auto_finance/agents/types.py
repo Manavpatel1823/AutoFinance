@@ -1,8 +1,8 @@
-
-
 from datetime import datetime
 from typing import Any, Dict, List, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, validator
+import json
+import re
 
 
 
@@ -72,16 +72,52 @@ class AnalysisMetrics(BaseModel):
     overall_score: float = Field(ge=0, le=10)
     confidence_level: float = Field(ge=0, le=1)
 
+class TechnicalAnalysis(BaseModel):
+    trend: str = Field(..., pattern="^(bullish|bearish|neutral|sideways)$")
+    support_levels: List[float] = Field(..., min_items=2, max_items=3)
+    resistance_levels: List[float] = Field(..., min_items=2, max_items=3)
+    momentum: str
+    volume_analysis: str
+
+class FundamentalAnalysis(BaseModel):
+    valuation: str
+    growth_potential: str
+    financial_health: str
+    competitive_position: str
+    industry_outlook: str
+
+class NewsAnalysis(BaseModel):
+    overall_sentiment: str = Field(..., pattern="^(positive|negative|neutral|mixed)$")
+    key_developments: List[str] = Field(..., min_items=2, max_items=10)
+    market_perception: str
+
+class PriceTargets(BaseModel):
+    short_term: float
+    medium_term: float
+    long_term: float
+
 class StockAnalysis(BaseModel):
-    """Model for complete stock analysis"""
-    symbol: str
-    timestamp: datetime
-    metrics: AnalysisMetrics
-    recommendation: str  # BUY/HOLD/SELL
+    recommendation: str = Field(..., pattern="^(BUY|HOLD|SELL)$")
+    confidence_level: float = Field(..., ge=0.0, le=1.0)
     summary: str
-    technical_analysis: Dict[str, Any]
-    fundamental_analysis: Dict[str, Any]
-    news_analysis: Dict[str, Any]
-    risk_factors: List[str]
-    opportunities: List[str]
-    price_targets: Dict[str, float]  # short_term, medium_term, long_term
+    technical_analysis: TechnicalAnalysis
+    fundamental_analysis: FundamentalAnalysis
+    news_analysis: NewsAnalysis
+    risk_factors: List[str] = Field(..., min_items=3, max_items=5)
+    opportunities: List[str] = Field(..., min_items=3, max_items=5)
+    price_targets: PriceTargets
+
+    @classmethod
+    def parse_raw(cls, content: str) -> 'StockAnalysis':
+        """Parse raw JSON response into StockAnalysis object"""
+        try:
+            # Remove any markdown code block formatting if present
+            content = re.sub(r'```json\n|\n```|```', '', content)
+            
+            # Parse the JSON
+            data = json.loads(content)
+            
+            # Validate and create instance
+            return cls(**data)
+        except Exception as e:
+            raise ValueError(f"Failed to parse analysis response: {str(e)}")

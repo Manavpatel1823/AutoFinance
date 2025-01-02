@@ -1,23 +1,24 @@
 import os
 from dotenv import load_dotenv
-from pathlib import Path
 
 def load_config():
     """Load configuration from environment variables"""
-    # Try to load from .env file if it exists
-    env_path = Path('.') / '.env'
-    load_dotenv(env_path)
+    load_dotenv()
     
-    # Get required configuration
-    google_api_key = os.getenv('GOOGLE_API_KEY')
-    if not google_api_key:
+    required_vars = [
+        'GOOGLE_API_KEY',
+        'ALPHA_VANTAGE_KEY'
+    ]
+    
+    # Check for required environment variables
+    missing_vars = [var for var in required_vars if not os.getenv(var)]
+    if missing_vars:
         raise ValueError(
-            "GOOGLE_API_KEY environment variable is required. "
-            "Please set it in your .env file or environment."
+            f"Missing required environment variables: {', '.join(missing_vars)}"
         )
     
     return {
-        'google_api_key': google_api_key,
-        'temperature': float(os.getenv('TEMPERATURE', '0.3')),
-        'model_name': os.getenv('MODEL_NAME', 'gemini-pro')
+        'google_api_key': os.getenv('GOOGLE_API_KEY'),
+        'alpha_vantage_key': os.getenv('ALPHA_VANTAGE_KEY'),
+        'log_level': os.getenv('LOG_LEVEL', 'INFO'),
     }
