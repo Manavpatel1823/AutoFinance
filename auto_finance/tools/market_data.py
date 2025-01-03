@@ -1,9 +1,15 @@
-from typing import Dict, Optional, Any
+from typing import Dict, Any, Optional, List
 import yfinance as yf
+import finnhub
 import pandas as pd
-from pydantic import BaseModel
-import requests
+from datetime import datetime, timedelta
 import logging
+from pydantic import BaseModel
+from auto_finance.exceptions import APIError
+import numpy as np
+from auto_finance.models.data_models import StockData
+
+logger = logging.getLogger(__name__)
 
 class StockData(BaseModel):
     symbol: str
@@ -18,8 +24,6 @@ class StockData(BaseModel):
     market_cap: Optional[float] = None
     dividend_yield: Optional[float] = None
     eps: Optional[float] = None
-    
-    # New Alpha Vantage fields
     revenue_growth: Optional[float] = None
     profit_margin: Optional[float] = None
     operating_margin: Optional[float] = None
@@ -33,138 +37,186 @@ class StockData(BaseModel):
     gross_profit_ttm: Optional[float] = None
 
 class MarketDataTool:
-    """Tool for fetching and processing market data"""
+    """Market data tool using Finnhub with Yahoo Finance fallback"""
     
-    def __init__(self, alpha_vantage_key: str):
-        self.alpha_vantage_key = alpha_vantage_key
-        self.base_url = "https://www.alphavantage.co/query"
+    def __init__(self, finnhub_client: finnhub.Client):
+        self.finnhub_client = finnhub_client
+        self.cache = {}
+        self.cache_duration = timedelta(minutes=15)
+        logger.info("Initialized MarketDataTool with Finnhub and Yahoo Finance fallback")
 
-    def get_stock_data(self, symbol: str, period: str = "6mo") -> StockData:
-        """
-        Fetch stock data using yfinance API
-        
-        Args:
-            symbol: Stock ticker symbol
-            period: Time period for historical data
-            
-        Returns:
-            StockData object containing processed market data
-        """
-        # Get basic market data from yfinance
-        metrics = self._get_yfinance_data(symbol, period)
-        
-        # Enhance with Alpha Vantage fundamental data
-        alpha_vantage_data = self._get_alpha_vantage_data(symbol)
-        metrics.update(alpha_vantage_data)
-        
-        return StockData(**metrics)
-
-    def _get_yfinance_data(self, symbol: str, period: str = "6mo") -> Dict[str, Any]:
-        """Fetch basic market data using yfinance"""
+    def get_stock_data(self, symbol: str) -> StockData:
+        """Get stock data from Finnhub with Yahoo Finance fallback"""
         try:
-            stock = yf.Ticker(symbol)
-            hist = stock.history(period=period)
+            # Check cache first
+            if self._is_cached(symbol):
+                logger.debug(f"Returning cached data for {symbol}")
+                return self.cache[symbol]['data']
+
+            logger.info(f"Fetching stock data for {symbol}")
             
-            if hist.empty:
-                raise ValueError(f"No historical data found for {symbol}")
-            
-            current_price = hist['Close'].iloc[-1]
-            
-            # Calculate key metrics
-            metrics = {
-                'symbol': symbol,
-                'current_price': current_price,
-                'price_change_6m': (
-                    (current_price - hist['Close'].iloc[0]) / hist['Close'].iloc[0]
-                ) * 100,
-                'avg_volume': hist['Volume'].mean(),
-                'volatility': hist['Close'].pct_change().std() * 100,
-                'ma_50': hist['Close'].rolling(window=50).mean().iloc[-1],
-                'ma_200': hist['Close'].rolling(window=200).mean().iloc[-1],
-                'rsi': self._calculate_rsi(hist['Close']).iloc[-1]
-            }
-            
-            # Get additional financial data
             try:
-                info = stock.info
-                metrics.update({
-                    'pe_ratio': info.get('forwardPE'),
-                    'market_cap': info.get('marketCap'),
-                    'dividend_yield': info.get('dividendYield'),
-                    'eps': info.get('trailingEps')
-                })
+                # Try Finnhub first
+                data = self._get_finnhub_data(symbol)
+                logger.info(f"Successfully fetched Finnhub data for {symbol}")
             except Exception as e:
-                logging.warning(f"Error fetching additional yfinance data: {str(e)}")
+                logger.warning(f"Finnhub data fetch failed, falling back to Yahoo: {str(e)}")
+                data = self._get_yahoo_data(symbol)
+                logger.info(f"Successfully fetched Yahoo data for {symbol}")
             
-            return metrics
-            
+            # Cache the result
+            self._cache_data(symbol, data)
+            return data
+
         except Exception as e:
-            logging.error(f"Error in yfinance data fetch: {str(e)}")
+            logger.error(f"Failed to fetch data for {symbol}: {str(e)}", exc_info=True)
+            raise APIError(f"Failed to fetch market data: {str(e)}")
+
+    def _get_finnhub_data(self, symbol: str) -> StockData:
+        """Fetch comprehensive data from Finnhub using free tier endpoints"""
+        try:
+            # Get basic quote (free)
+            quote = self.finnhub_client.quote(symbol)
+            
+            # Get company profile (free)
+            profile = self.finnhub_client.company_profile2(symbol=symbol)
+            
+            # Get basic financials (free)
+            financials = self.finnhub_client.company_basic_financials(symbol, 'all')
+            
+            if not all([quote, profile, financials]):
+                raise ValueError("Incomplete data from Finnhub")
+
+            # Get technical data from Yahoo since candles are limited in Finnhub free tier
+            try:
+                stock = yf.Ticker(symbol)
+                hist = stock.history(period="1y")
+                technical_data = self._calculate_technical_indicators(hist)
+            except Exception as e:
+                logger.warning(f"Failed to get technical data from Yahoo: {str(e)}")
+                technical_data = {
+                    'volatility': 0.0,
+                    'ma_50': 0.0,
+                    'ma_200': 0.0,
+                    'rsi': 50.0
+                }
+
+            # Extract metrics from financials
+            metrics = financials.get('metric', {})
+            
+            return StockData(
+                symbol=symbol,
+                current_price=quote['c'],
+                price_change_6m=quote.get('dp', 0.0),  # Use Finnhub's percent change
+                avg_volume=quote.get('av', 0.0),
+                volatility=technical_data['volatility'],
+                ma_50=technical_data['ma_50'],
+                ma_200=technical_data['ma_200'],
+                rsi=technical_data['rsi'],
+                pe_ratio=metrics.get('peNormalizedAnnual'),
+                market_cap=profile.get('marketCapitalization'),
+                dividend_yield=metrics.get('dividendYieldIndicatedAnnual'),
+                eps=metrics.get('epsNormalizedAnnual'),
+                revenue_growth=metrics.get('revenueGrowth'),
+                profit_margin=metrics.get('netProfitMargin'),
+                operating_margin=metrics.get('operatingMargin'),
+                return_on_equity=metrics.get('roeRfy'),
+                debt_to_equity=metrics.get('totalDebtToEquityQuarterly'),
+                quick_ratio=metrics.get('quickRatioQuarterly'),
+                beta=metrics.get('beta'),
+                sector=profile.get('finnhubIndustry'),
+                industry=profile.get('finnhubIndustry'),
+                revenue_ttm=metrics.get('revenueTTM'),
+                gross_profit_ttm=metrics.get('grossMarginTTM')
+            )
+
+        except Exception as e:
+            logger.error(f"Error in Finnhub data fetch: {str(e)}", exc_info=True)
             raise
 
-    def _get_alpha_vantage_data(self, symbol: str) -> Dict[str, Any]:
-        """Fetch fundamental data from Alpha Vantage"""
+    def _get_yahoo_data(self, symbol: str) -> StockData:
+        """Fetch comprehensive data from Yahoo Finance"""
         try:
-            # Get company overview
-            overview = self._fetch_alpha_vantage(
-                function="OVERVIEW",
-                symbol=symbol
-            )
+            logger.debug(f"Fetching Yahoo Finance data for {symbol}")
+            stock = yf.Ticker(symbol)
+            info = stock.info
+            hist = stock.history(period="1y")
             
-            # Get income statement
-            income = self._fetch_alpha_vantage(
-                function="INCOME_STATEMENT",
-                symbol=symbol
-            )
+            if hist.empty:
+                raise ValueError(f"No historical data available for {symbol}")
+
+            # Calculate technical indicators
+            technical_data = self._calculate_technical_indicators(hist)
             
+            # Calculate financial metrics
+            try:
+                revenue_growth = self._calculate_revenue_growth(stock)
+                logger.debug(f"Revenue growth for {symbol}: {revenue_growth}")
+            except Exception as e:
+                logger.warning(f"Failed to calculate revenue growth for {symbol}: {str(e)}")
+                revenue_growth = None
+
+            # Get sector information from Yahoo Finance info
+            sector = info.get('sector', 'Unknown')
+            
+            return StockData(
+                symbol=symbol,
+                current_price=info.get('currentPrice', hist['Close'].iloc[-1]),
+                price_change_6m=self._calculate_price_change(hist),
+                avg_volume=info.get('averageVolume', hist['Volume'].mean()),
+                volatility=technical_data['volatility'],
+                ma_50=technical_data['ma_50'],
+                ma_200=technical_data['ma_200'],
+                rsi=technical_data['rsi'],
+                pe_ratio=info.get('forwardPE'),
+                market_cap=info.get('marketCap'),
+                dividend_yield=info.get('dividendYield'),
+                eps=info.get('trailingEps'),
+                revenue_growth=revenue_growth,
+                profit_margin=info.get('profitMargins', 0.0) * 100 if info.get('profitMargins') else None,
+                operating_margin=info.get('operatingMargins', 0.0) * 100 if info.get('operatingMargins') else None,
+                return_on_equity=info.get('returnOnEquity', 0.0) * 100 if info.get('returnOnEquity') else None,
+                debt_to_equity=info.get('debtToEquity'),
+                quick_ratio=info.get('quickRatio'),
+                beta=info.get('beta'),
+                sector=sector,
+                industry=info.get('industry'),
+                revenue_ttm=info.get('totalRevenue'),
+                gross_profit_ttm=info.get('grossProfits')
+            )
+
+        except Exception as e:
+            logger.error(f"Error in Yahoo Finance data fetch: {str(e)}", exc_info=True)
+            raise
+
+    def _calculate_technical_indicators(self, hist: pd.DataFrame) -> Dict[str, float]:
+        """Calculate technical indicators from historical data"""
+        try:
+            closes = hist['Close']
             return {
-                'sector': overview.get('Sector'),
-                'industry': overview.get('Industry'),
-                'beta': float(overview.get('Beta', 0)),
-                'profit_margin': float(overview.get('ProfitMargin', 0)) * 100,
-                'operating_margin': float(overview.get('OperatingMarginTTM', 0)) * 100,
-                'return_on_equity': float(overview.get('ReturnOnEquityTTM', 0)) * 100,
-                'revenue_ttm': float(overview.get('RevenueTTM', 0)),
-                'revenue_growth': self._calculate_revenue_growth(income),
-                'debt_to_equity': float(overview.get('DebtToEquityRatio', 0)),
-                'quick_ratio': float(overview.get('QuickRatio', 0))
+                'ma_50': closes.tail(50).mean(),
+                'ma_200': closes.tail(200).mean(),
+                'rsi': self._calculate_rsi(closes),
+                'volatility': closes.pct_change().std() * 100
             }
-            
         except Exception as e:
-            logging.error(f"Error fetching Alpha Vantage data: {str(e)}")
-            return {}
-
-    def _fetch_alpha_vantage(self, function: str, **params) -> Dict:
-        """Make request to Alpha Vantage API"""
-        params.update({
-            'function': function,
-            'apikey': self.alpha_vantage_key
-        })
-        
-        response = requests.get(self.base_url, params=params, timeout=10)
-        response.raise_for_status()
-        return response.json()
-
-    def _calculate_revenue_growth(self, income_data: Dict) -> float:
-        """Calculate year-over-year revenue growth"""
-        try:
-            annual_reports = income_data.get('annualReports', [])
-            if len(annual_reports) >= 2:
-                current_revenue = float(annual_reports[0]['totalRevenue'])
-                prev_revenue = float(annual_reports[1]['totalRevenue'])
-                return ((current_revenue - prev_revenue) / prev_revenue) * 100
-        except Exception as e:
-            logging.warning(f"Error calculating revenue growth: {str(e)}")
-        return 0.0
+            logger.error(f"Error calculating technical indicators: {str(e)}")
+            return {
+                'ma_50': 0.0,
+                'ma_200': 0.0,
+                'rsi': 50.0,
+                'volatility': 0.0
+            }
 
     def get_technical_indicators(self, symbol: str) -> Dict[str, Any]:
-        """Get technical indicators for the stock"""
+        """Get additional technical indicators"""
         try:
+            logger.debug(f"Calculating technical indicators for {symbol}")
             stock = yf.Ticker(symbol)
             hist = stock.history(period="6mo")
             
             if hist.empty:
-                return {}
+                raise ValueError(f"No historical data available for {symbol}")
             
             # Calculate MACD
             exp1 = hist['Close'].ewm(span=12, adjust=False).mean()
@@ -188,16 +240,72 @@ class MarketDataTool:
                     'lower': ma20.iloc[-1] - (std20.iloc[-1] * 2)
                 }
             }
-            
         except Exception as e:
-            logging.error(f"Error calculating technical indicators: {str(e)}")
-            return {}
+            logger.error(f"Error calculating technical indicators: {str(e)}", exc_info=True)
+            return {
+                'macd': {'macd': 0, 'signal': 0, 'histogram': 0},
+                'bollinger_bands': {'upper': 0, 'middle': 0, 'lower': 0}
+            }
 
-    @staticmethod
-    def _calculate_rsi(prices: pd.Series, periods: int = 14) -> pd.Series:
-        """Calculate Relative Strength Index"""
-        delta = prices.diff()
-        gain = (delta.where(delta > 0, 0)).rolling(window=periods).mean()
-        loss = (-delta.where(delta < 0, 0)).rolling(window=periods).mean()
-        rs = gain / loss
-        return 100 - (100 / (1 + rs))
+    def _calculate_rsi(self, prices: pd.Series, periods: int = 14) -> float:
+        """Calculate RSI from price series"""
+        try:
+            delta = prices.diff()
+            gains = delta.where(delta > 0, 0.0)
+            losses = -delta.where(delta < 0, 0.0)
+            
+            avg_gains = gains.rolling(window=periods).mean()
+            avg_losses = losses.rolling(window=periods).mean()
+            
+            rs = avg_gains / avg_losses
+            rsi = 100 - (100 / (1 + rs))
+            
+            return float(rsi.iloc[-1])
+        except Exception as e:
+            logger.warning(f"Error calculating RSI: {str(e)}")
+            return 50.0
+
+    def _calculate_revenue_growth(self, stock: yf.Ticker) -> Optional[float]:
+        """Calculate revenue growth from quarterly financials"""
+        try:
+            financials = stock.quarterly_financials
+            if financials.empty:
+                return None
+                
+            if 'Total Revenue' in financials.index:
+                revenues = financials.loc['Total Revenue']
+                if len(revenues) >= 4:
+                    current = revenues.iloc[0]
+                    year_ago = revenues.iloc[3]
+                    if year_ago != 0:
+                        return ((current - year_ago) / year_ago) * 100
+            return None
+        except Exception as e:
+            logger.warning(f"Error calculating revenue growth: {str(e)}")
+            return None
+
+    def _calculate_price_change(self, hist: pd.DataFrame) -> float:
+        """Calculate 6-month price change percentage"""
+        try:
+            if len(hist) >= 126:  # Approximately 6 months of trading days
+                start_price = hist['Close'].iloc[-126]
+                end_price = hist['Close'].iloc[-1]
+                return ((end_price - start_price) / start_price) * 100
+            return 0.0
+        except Exception as e:
+            logger.warning(f"Error calculating price change: {str(e)}")
+            return 0.0
+
+    def _is_cached(self, symbol: str) -> bool:
+        """Check if we have fresh cached data"""
+        if symbol not in self.cache:
+            return False
+        age = datetime.now() - self.cache[symbol]['timestamp']
+        return age < self.cache_duration
+
+    def _cache_data(self, symbol: str, data: StockData):
+        """Cache the stock data"""
+        self.cache[symbol] = {
+            'data': data,
+            'timestamp': datetime.now()
+        }

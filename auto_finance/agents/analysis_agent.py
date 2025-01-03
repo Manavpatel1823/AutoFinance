@@ -1,72 +1,64 @@
-from typing import Dict, List, Any, Optional
+from typing import Dict, Any, List, Optional
 from datetime import datetime
 import logging
-from langchain_core.messages import HumanMessage
-
 from auto_finance.agents.base import BaseAgent
-from auto_finance.agents.types import (
-    AnalysisRequest,
-    StockAnalysis,
-    AnalysisMetrics,
-    AgentResponse
-)
-from auto_finance.tools.market_data import MarketDataTool, StockData
-from auto_finance.tools.news_data import NewsDataTool
+from auto_finance.models.data_models import StockData, NewsArticle
+from auto_finance.agents.types import AnalysisRequest, AgentResponse, StockAnalysis
 from auto_finance.prompts.stock_analysis_prompt import StockAnalysisPrompts
-from auto_finance.exceptions import APIError
+from auto_finance.tools.market_data import MarketDataTool
+from auto_finance.tools.news_data import NewsDataTool
+from auto_finance.llm.base import BaseLLMAdapter
+from langchain.schema import HumanMessage
+
+logger = logging.getLogger(__name__)
 
 class StockAnalysisAgent(BaseAgent):
-    """Agent for analyzing stocks and providing recommendations"""
-    
+    """Agent for analyzing stocks"""
+
     def __init__(
         self,
-        llm_adapter,
+        llm_adapter: BaseLLMAdapter,
         market_tool: MarketDataTool,
-        news_tool: NewsDataTool,
-        *args,
-        **kwargs
+        news_tool: NewsDataTool
     ):
-        super().__init__(llm_adapter, *args, **kwargs)
-        self.market_tool = market_tool
-        self.news_tool = news_tool
-
-    def run(self, request: AnalysisRequest) -> AgentResponse:
         """
-        Run stock analysis
+        Initialize the stock analysis agent
         
         Args:
-            request: Analysis request parameters
-            
-        Returns:
-            AgentResponse containing analysis results
+            llm_adapter: LLM adapter for text generation
+            market_tool: Tool for fetching market data
+            news_tool: Tool for fetching news data
         """
+        self.llm_adapter = llm_adapter
+        self.market_tool = market_tool
+        self.news_tool = news_tool
+        logger.info("Initialized StockAnalysisAgent")
+
+    def run(self, request: AnalysisRequest) -> AgentResponse:
+        """Run stock analysis"""
+        logger.info(f"Starting analysis for {request.symbol}")
         try:
             # Gather data
-            stock_data = self._gather_stock_data(request.symbol)
-            news_data = self._gather_news_data(request.symbol)
-            technical_data = self._gather_technical_data(request.symbol)
+            stock_data = self.market_tool.get_stock_data(request.symbol)
+            news_articles = self.news_tool.get_stock_news(request.symbol)
             
             # Perform analysis
             analysis = self._analyze_stock(
-                request,
-                stock_data,
-                news_data,
-                technical_data
+                symbol=request.symbol,
+                stock_data=stock_data,
+                news_articles=news_articles
             )
             
             return AgentResponse(
+                ticker=request.symbol,
                 success=True,
                 message="Analysis completed successfully",
                 data=analysis.dict()
             )
             
         except Exception as e:
-            logging.error(f"Error in stock analysis: {str(e)}")
-            return AgentResponse(
-                success=False,
-                message="Analysis failed",
-                error=str(e)
-            )
+            logger.error(f"Error in stock analysis for {request.symbol}: {str(e)}", exc_info=True)
+            raise
 
     def _gather_stock_data(self, symbol: str) -> StockData:
         """Gather comprehensive stock data"""
@@ -93,85 +85,79 @@ class StockAnalysisAgent(BaseAgent):
             logging.error(f"Error gathering technical data: {str(e)}")
             raise APIError(f"Failed to fetch technical data: {str(e)}")
 
-    def _prepare_prompt_data(
-        self,
-        request: AnalysisRequest,
-        stock_data: StockData,
-        news_data: Dict[str, Any],
-        technical_data: Dict[str, Any]
-    ) -> Dict[str, Any]:
-        """Prepare data for prompt template"""
-        return {
-            'symbol': request.symbol,
-            'sector': stock_data.sector,
-            'industry': stock_data.industry,
-            'current_price': f"{stock_data.current_price:.2f}",
-            'price_change': f"{stock_data.price_change_6m:.1f}",
-            'beta': f"{stock_data.beta:.2f}",
-            'rsi': f"{stock_data.rsi:.1f}",
-            'ma_50': f"{stock_data.ma_50:.2f}",
-            'ma_200': f"{stock_data.ma_200:.2f}",
-            'macd': technical_data.get('macd', {}).get('macd', 'N/A'),
-            'signal': technical_data.get('macd', {}).get('signal', 'N/A'),
-            'bb_upper': technical_data.get('bollinger_bands', {}).get('upper', 'N/A'),
-            'bb_middle': technical_data.get('bollinger_bands', {}).get('middle', 'N/A'),
-            'bb_lower': technical_data.get('bollinger_bands', {}).get('lower', 'N/A'),
-            'pe_ratio': stock_data.pe_ratio,
-            'market_cap': self._format_market_cap(stock_data.market_cap),
-            'revenue_ttm': stock_data.revenue_ttm,
-            'revenue_growth': stock_data.revenue_growth,
-            'profit_margin': stock_data.profit_margin,
-            'operating_margin': stock_data.operating_margin,
-            'return_on_equity': stock_data.return_on_equity,
-            'debt_to_equity': stock_data.debt_to_equity,
-            'quick_ratio': stock_data.quick_ratio,
-            'news_articles': news_data.get('articles', []),
-            'current_time': datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        }
-
-    def _analyze_stock(
-        self,
-        request: AnalysisRequest,
-        stock_data: StockData,
-        news_data: Dict[str, Any],
-        technical_data: Dict[str, Any]
-    ) -> StockAnalysis:
-        """Perform comprehensive stock analysis"""
+    def _prepare_prompt_data(self, stock_data: StockData, news_articles: List[NewsArticle]) -> Dict[str, Any]:
+        """Prepare data for the prompt"""
         try:
-            # Prepare prompt data
+            # Format news headlines with dates
+            news_headlines = [
+                (article.title, article.pub_date.strftime('%Y-%m-%d %H:%M:%S'))
+                for article in news_articles
+            ] if news_articles else [("No recent news available", datetime.now().strftime('%Y-%m-%d %H:%M:%S'))]
+
+            # Ensure all required fields have non-None values
+            return {
+                "symbol": stock_data.symbol,
+                "industry": stock_data.industry or "Unknown",
+                "current_price": stock_data.current_price,
+                "price_change": stock_data.price_change_6m,
+                "beta": stock_data.beta or 0.0,
+                
+                # Technical indicators
+                "rsi": stock_data.rsi,
+                "ma_50": stock_data.ma_50,
+                "ma_200": stock_data.ma_200,
+                "macd": self.market_tool.get_technical_indicators(stock_data.symbol)['macd']['macd'],
+                "signal": self.market_tool.get_technical_indicators(stock_data.symbol)['macd']['signal'],
+                "bb_upper": self.market_tool.get_technical_indicators(stock_data.symbol)['bollinger_bands']['upper'],
+                "bb_middle": self.market_tool.get_technical_indicators(stock_data.symbol)['bollinger_bands']['middle'],
+                "bb_lower": self.market_tool.get_technical_indicators(stock_data.symbol)['bollinger_bands']['lower'],
+                
+                # Fundamental metrics
+                "pe_ratio": stock_data.pe_ratio,
+                "market_cap": self._format_market_cap(stock_data.market_cap),
+                "revenue_ttm": stock_data.revenue_ttm or 0.0,
+                "revenue_growth": stock_data.revenue_growth or 0.0,
+                "profit_margin": stock_data.profit_margin or 0.0,
+                "operating_margin": stock_data.operating_margin or 0.0,
+                "return_on_equity": stock_data.return_on_equity or 0.0,
+                "debt_to_equity": stock_data.debt_to_equity or 0.0,
+                "quick_ratio": stock_data.quick_ratio or 0.0,
+                
+                # News data
+                "news_headlines": news_headlines
+            }
+
+        except Exception as e:
+            logger.error(f"Error preparing prompt data: {str(e)}", exc_info=True)
+            raise ValueError(f"Failed to prepare prompt data: {str(e)}")
+
+    def _analyze_stock(self, symbol: str, stock_data: StockData, news_articles: List[NewsArticle]) -> StockAnalysis:
+        """Analyze a stock using LLM"""
+        try:
+            logger.info("Performing comprehensive analysis")
+            
+            # Prepare data for prompt
             prompt_data = self._prepare_prompt_data(
-                request, stock_data, news_data, technical_data
+                stock_data=stock_data,
+                news_articles=news_articles
             )
             
-            # Get prompts
-            system_prompt = StockAnalysisPrompts.SYSTEM_PROMPT
+            # Get the analysis prompt
             analysis_prompt = StockAnalysisPrompts.get_analysis_prompt(prompt_data)
-            
-            print("** PROMPT **")
-            print(system_prompt)
-            print(analysis_prompt)
-            print("** END PROMPT **")
-            # Get LLM analysis
-            messages = [
-                HumanMessage(content=system_prompt),
-                HumanMessage(content=analysis_prompt)
-            ]
-            
+            logger.info(f"Analysis prompt: {analysis_prompt}")
 
-            response = self.llm.invoke(messages)
-            print("** RESPONSE **")
-            print(response.content)
-            print("** END RESPONSE **")
-            # Parse and validate response
-            try:
-                analysis = StockAnalysis.parse_raw(response.content)
-                return analysis
-            except Exception as e:
-                logging.error(f"Failed to parse LLM response: {str(e)}")
-                raise ValueError(f"Invalid LLM response format: {str(e)}")
-                
+            # Get LLM response
+            response = self.llm_adapter.invoke(messages=[
+                HumanMessage(content=StockAnalysisPrompts.SYSTEM_PROMPT),
+                HumanMessage(content=analysis_prompt)
+            ])
+            logger.info(f"LLM response: {response.content}")
+            # Parse response into StockAnalysis object
+            analysis = StockAnalysis.parse_raw(response.content)
+            return analysis
+            
         except Exception as e:
-            logging.error(f"Error in stock analysis: {str(e)}")
+            logger.error(f"Error in stock analysis: {str(e)}", exc_info=True)
             raise
 
     @staticmethod

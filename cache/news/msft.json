@@ -1,0 +1,140 @@
+{
+  "data": [
+    {
+      "title": "Is Apple a Buy, Sell, or Hold in 2025?",
+      "pub_date": "2025-01-03T02:15:00",
+      "source": "Yahoo",
+      "summary": "Here's the latest on the largest publicly traded company in the world.",
+      "url": "https://finnhub.io/api/news?id=c6d3b17fc51b8943100c54cce12352cf37eda25024a9f5af740a33ecd007ec34",
+      "sentiment_score": 0.9460381269454956,
+      "sentiment_label": "positive"
+    },
+    {
+      "title": "Palo Alto Networks: Don't Ignore The Warning Signs (Rating Downgrade)",
+      "pub_date": "2025-01-03T02:00:00",
+      "source": "SeekingAlpha",
+      "summary": "Palo Alto Networks must execute well in a competitive market. Learn why PANW stock\u00e2\u0080\u0099s pricey valuation leads to a cautious outlook until a better price is found.",
+      "url": "https://finnhub.io/api/news?id=c3c20fd48e7dc4fcc051bc73569abe7434431f7aed599970143794473a118353",
+      "sentiment_score": 0.586153507232666,
+      "sentiment_label": "positive"
+    },
+    {
+      "title": "These 5 Artificial Intelligence (AI) Stocks Make Up 28.8% of the Entire S&P 500 Index",
+      "pub_date": "2025-01-03T01:28:00",
+      "source": "Yahoo",
+      "summary": "The S&P 500 (SNPINDEX: ^GSPC) is home to 500 companies from 11 different sectors of the economy, making it the most diversified of the major U.S. stock market indexes.  The S&P 500 delivered a return of 25% during 2024, whereas the S&P 500 Equal Weight index, which assigns the same weighting to every stock regardless of its market cap, was up by just 10%.",
+      "url": "https://finnhub.io/api/news?id=5c348c726a9aba443328c13f0e21765e5a203b5d920b8d924855ed8e66e26af5",
+      "sentiment_score": -0.7061930298805237,
+      "sentiment_label": "negative"
+    },
+    {
+      "title": "VONG: Time To Take Some Gains",
+      "pub_date": "2025-01-03T00:00:00",
+      "source": "SeekingAlpha",
+      "summary": "Vanguard Russell 1000 Growth Index Fund ETF holds 394 large- and mid-cap stocks, heavily concentrated in technology and top holdings. Explore more details here.",
+      "url": "https://finnhub.io/api/news?id=2249f04ec45e2f92df470f647b2178e69ab116f51077dfa0091a85f45c23d81b",
+      "sentiment_score": 0.9312131404876709,
+      "sentiment_label": "positive"
+    },
+    {
+      "title": "Tech Stocks Look Overvalued, With 1 Surprising Exception",
+      "pub_date": "2025-01-02T23:15:00",
+      "source": "Yahoo",
+      "summary": "A new entrant in the Big Tech club of stocks means it\u2019s time for a new name to describe tech\u2019s largest companies.  The new group consists of  Broadcom Apple Tesla Microsoft Meta Platforms Alphabet Amazon  and  Nvidia  All of them carry market values above $1 trillion.  The eight stocks were up by an average of 66% in 2024 versus the S&P 500 index performance of 23%.",
+      "url": "https://finnhub.io/api/news?id=b4d0b4c6df6368d75acb364c271d6ab2c752c6fa89c699edce304c5ee19af2a3",
+      "sentiment_score": -0.9295008778572083,
+      "sentiment_label": "negative"
+    },
+    {
+      "title": "Elon Musk and OpenAI\u2019s Sam Altman Are Battling in Court. Google Could Be the Big Winner.",
+      "pub_date": "2025-01-02T11:33:00",
+      "source": "Yahoo",
+      "summary": "Once friends and business partners, and now rivals, Elon Musk and Sam Altman are dueling it out in a California federal courtroom.  OpenAI has been on a unique journey, beginning as a nonprofit organization with the purpose of blunting Google\u2019s lead in AI research.  \u201cBeen thinking a lot about whether it\u2019s possible to stop humanity from developing AI,\u201d Altman wrote in a 2015 email to Tesla CEO Musk.",
+      "url": "https://finnhub.io/api/news?id=01cfc5b5f60eeb4b191b44a10ca2fee7e27ad4d1b44400c9c1c2c949518c8148",
+      "sentiment_score": 0.7718042731285095,
+      "sentiment_label": "positive"
+    },
+    {
+      "title": "Constellation Energy Stock Is Leading the S&P 500. Nuclear Energy Has a New Fan.",
+      "pub_date": "2025-01-02T09:43:00",
+      "source": "Yahoo",
+      "summary": "The power plant owner has two deals with the U.S. government that are expected to pay out about $1 billion over the next several years.",
+      "url": "https://finnhub.io/api/news?id=050c0ae8f5c781fd1b444cf2ac154c094e42fb5c8af93dbed3541930eb1e63b7",
+      "sentiment_score": 0.5876184105873108,
+      "sentiment_label": "positive"
+    },
+    {
+      "title": "Nvidia stock leads 'Magnificent 7' gains to start 2025 after megacap tech sell-off",
+      "pub_date": "2025-01-02T09:34:33",
+      "source": "Yahoo",
+      "summary": "Nvidia stock led the so-called \u201cMagnificent 7\u201d tech stocks higher to start the year after a group-wide selloff in the last days of 2025.",
+      "url": "https://finnhub.io/api/news?id=74ab584d3ec88eaf8e1c106d7697a7305ba3872ce191b06c9a78c31be2feb5a2",
+      "sentiment_score": -0.9414775371551514,
+      "sentiment_label": "negative"
+    },
+    {
+      "title": "Dow Jones Stocks: Nvidia Rallies, Apple Dives",
+      "pub_date": "2025-01-02T09:33:33",
+      "source": "Yahoo",
+      "summary": "Apple sold off sharply Thursday, on pace to extend a losing streak to four sessions, while Nvidia rebounded.",
+      "url": "https://finnhub.io/api/news?id=584f9799560ff9bae374a373d5b73224c2afaf7dc26b5678d98ec4a3079e138c",
+      "sentiment_score": 0.0,
+      "sentiment_label": "neutral"
+    },
+    {
+      "title": "Can the Magnificent 7 keep dominating in 2025?",
+      "pub_date": "2025-01-02T09:13:31",
+      "source": "Yahoo",
+      "summary": "In 2024, tech stocks, especially the \"Magnificent Seven,\" led in market gains. However, a key question for 2025 remains: Can the Magnificent Seven continue outperforming in 2025? Mike O\u2019Rourke, chief market strategist at JonesTrading, joins Madison Mills and Brad Smith on Morning Brief to share his 2025 outlook on the Magnificent Seven and broader market trends. O\u2019Rourke notes that Tesla's vehicle delivery underperformance in the fourth quarter could be a useful reality check for investors in terms of Magnificent Seven stocks as a whole. Despite Tesla's 2024 market gains, O'Rourke suggests, \"You don't have to come out of the market, but you should be looking elsewhere for a little more, you know, protection, a little more value cushion.\" He elaborates, noting that the tides are changing within the Magnificent Seven, which could make those stocks less reliable. He warns, \"The problem with the entire [Magnificent Seven] is they collectively trade about 50 times trailing earning, so they're expensive as a group ... people are paying a premium for those large names, so they don't represent any type of value or protection.\" Instead, O'Rourke suggests diversifying into mid- and small-cap stocks, which he believes can add more value. \"We're making a single bet on this handful of mega caps that are going to drive everything ... as a long-term investor, you want to be buying things that represent value, that are going to be good for the next several years.\" To watch more expert insights and analysis on the latest market action, check out more Morning Brief here. This post was written by Josh Lynch",
+      "url": "https://finnhub.io/api/news?id=3fa8829358b10f9a79aa8e3d99e47e3f9e74d83dfc07805ae3853cb3c3662cd1",
+      "sentiment_score": 0.8447277545928955,
+      "sentiment_label": "positive"
+    },
+    {
+      "title": "3 bullish investor picks for 2025: Cisco, Microsoft, and Reddit",
+      "pub_date": "2025-01-02T07:34:04",
+      "source": "Yahoo",
+      "summary": "With the first trading day of 2025 underway, IG North America CEO JJ Kinahan joins Brad Smith and Madison Mills on Morning Brief to outline three stocks clients are most bullish on, based on stock activity, and three bear picks. Kinahan tells the Morning Brief team that Cisco Systems (CSCO), Microsoft (MSFT), and Reddit (RDDT) are the top bullish picks. \"[Cisco] is one that I think is really interesting,\" Kinahan says, adding, \"We hear so much about AI ... and what I think people sometimes forget is you really need the networkers also\" and, \"I think the networking side of it is the most underrated side of what's going on in AI.\" He notes, \"Cisco is really well positioned [and] we've seen our clients and our Tastytrade brokerage side really start to over the last three weeks, particularly, buy this stock.\" The second name that clients have been \"buying significantly\" is Microsoft, which Kinahan says is \"not a big surprise\" given \"the fact that it's a darling of retail [investors, it's] usually one of the top three names.\" \"The last one on there [is] Reddit and what we've seen there is not only our clients loving it. I think there was [some] doubt [for] some people if it could compete in the social media context, [but] they've done an incredible job overall of continuing to add users\" and have gained bullish calls from analysts. On the other hand, Kinahan says three stocks that have seen bearish trading activity heading into 2025 are Dell Technologies (DELL), Delta Air Lines (DAL), and Pfizer (PFE). To watch more expert insights and analysis on the latest market action, check out more Morning Brief here. This post was written by Naomi Buchanan.",
+      "url": "https://finnhub.io/api/news?id=ceeb6c19e94b44835c2b5125ea378e281e5ca28f72c42ae8a7b0726e7cf50a9b",
+      "sentiment_score": 0.780415415763855,
+      "sentiment_label": "positive"
+    },
+    {
+      "title": "Microsoft's Stargate Supercomputer Is an Inevitable Product of the AI Arms Race",
+      "pub_date": "2025-01-02T07:15:38",
+      "source": "Yahoo",
+      "summary": "The company is investing $100 billion to build a hyperscale data center and AI supercomputer",
+      "url": "https://finnhub.io/api/news?id=4e0ad7dff99188a3050ade49927752344937f1f102422bb644fac257e69a78ab",
+      "sentiment_score": 0.8339154124259949,
+      "sentiment_label": "positive"
+    },
+    {
+      "title": "AI Weekly: OpenAI's revamp and a pivotal year ahead",
+      "pub_date": "2025-01-02T07:03:57",
+      "source": "Finnhub",
+      "summary": "STORY: From OpenAI's high-profile restructuring to why AI firms could face a pivotal year in court, this is AI Weekly. :: AI Weekly OpenAI has set out how it plans to...",
+      "url": "https://finnhub.io/api/news?id=b275a950c28bb979ef48707794d8d32cde2a533854c7aeb19cfac8cf0d830e58",
+      "sentiment_score": 0.8713209629058838,
+      "sentiment_label": "positive"
+    },
+    {
+      "title": "Zscaler Won't Remain Cheap For Too Long",
+      "pub_date": "2025-01-02T06:37:40",
+      "source": "SeekingAlpha",
+      "summary": "Zscaler's Q1 FY25 earnings showed 26% YoY revenue growth and 48% YoY earnings growth, beating estimates. Click here to find out why ZS stock is a Buy.",
+      "url": "https://finnhub.io/api/news?id=9e16d16c8400f44ad0940e062dcf7c320f35575812b334fe4b547c975f2e56ae",
+      "sentiment_score": -0.5133899450302124,
+      "sentiment_label": "negative"
+    },
+    {
+      "title": "3 Artificial Intelligence (AI) Stocks I'm Loading Up On in 2025",
+      "pub_date": "2025-01-02T06:00:00",
+      "source": "Yahoo",
+      "summary": "Rather than focusing on quarterly earnings beats or temporary market sentiment, my investment strategy centers on identifying companies that can compound value over many years or even decades.  The emergence of artificial intelligence (AI) represents such an opportunity.  While many view the current AI boom skeptically, the technology's potential to reshape our economy grows clearer by the day.",
+      "url": "https://finnhub.io/api/news?id=357d287db2ae6ac2308395c3ef159d23fb3fd8ae73cebe14dd55d75c38def403",
+      "sentiment_score": 0.7303875088691711,
+      "sentiment_label": "positive"
+    }
+  ],
+  "timestamp": "2025-01-03T09:52:01.107342"
+}

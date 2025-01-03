@@ -1,0 +1,63 @@
+{
+  "data": {
+    "ticker": "TSLA",
+    "success": true,
+    "message": "Analysis completed successfully",
+    "data": {
+      "recommendation": "HOLD",
+      "confidence_level": 0.65,
+      "summary": "Tesla's recent performance has been mixed, with some positive developments and some challenges. The stock has been under pressure due to concerns about slowing demand, production issues, and increased competition. However, the company's long-term growth potential remains strong, and it continues to make progress in key areas such as electric vehicle technology and autonomous driving. Overall, we believe that Tesla is a hold for now, with potential for upside in the medium to long term.",
+      "technical_analysis": {
+        "trend": "bearish",
+        "support_levels": [
+          362.65627633780537,
+          352.93320220947265
+        ],
+        "resistance_levels": [
+          422.1574996948242,
+          481.658723051843
+        ],
+        "momentum": "weak",
+        "volume_analysis": "low"
+      },
+      "fundamental_analysis": {
+        "valuation": "overvalued",
+        "growth_potential": "high",
+        "financial_health": "strong",
+        "competitive_position": "strong",
+        "industry_outlook": "positive"
+      },
+      "news_analysis": {
+        "overall_sentiment": "negative",
+        "key_developments": [
+          "Tesla's 2024 sales drop due to Cybertruck delay and fierce competition",
+          "Tesla: Major Q4 Delivery Disappointment",
+          "Tesla's China Sales Continued to Fall in December",
+          "Tesla\u2019s Sales Fell in 2024 for the First Time Ever"
+        ],
+        "market_perception": "Tesla's stock has been under pressure due to concerns about slowing demand, production issues, and increased competition."
+      },
+      "risk_factors": [
+        "Slowing demand for electric vehicles",
+        "Production issues and supply chain disruptions",
+        "Increased competition from traditional automakers and new EV startups",
+        "Regulatory challenges and safety concerns",
+        "Elon Musk's erratic behavior and potential distractions"
+      ],
+      "opportunities": [
+        "Continued growth in the electric vehicle market",
+        "Technological advancements and new product launches",
+        "Expansion into new markets and revenue streams",
+        "Government incentives and support for electric vehicles",
+        "Long-term potential for autonomous driving technology"
+      ],
+      "price_targets": {
+        "short_term": 360,
+        "medium_term": 420,
+        "long_term": 500
+      }
+    },
+    "error": null
+  },
+  "timestamp": "2025-01-03T09:42:06.907926"
+}

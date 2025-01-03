@@ -7,12 +7,22 @@ import re
 
 
 class AgentResponse(BaseModel):
-    """Standard response format for all agents"""
+    """Response from an agent"""
+    ticker: str
     success: bool
     message: str
     data: Optional[Dict[str, Any]] = None
     error: Optional[str] = None
-    
+
+    def to_dict(self) -> dict:
+        """Convert response to dictionary"""
+        return self.model_dump()
+
+    @classmethod
+    def from_dict(cls, data: dict) -> 'AgentResponse':
+        """Create response from dictionary"""
+        return cls(**data)
+
 class Position(BaseModel):
     """Model representing a single portfolio position"""
     symbol: str
@@ -56,13 +66,13 @@ class Portfolio(BaseModel):
 
 
 class AnalysisRequest(BaseModel):
-    """Model for stock analysis request parameters"""
+    """Request for stock analysis"""
     symbol: str
     include_technicals: bool = True
     include_fundamentals: bool = True
     include_news: bool = True
-    timeframe: str = "medium"  # short/medium/long
-    risk_tolerance: str = "moderate"  # conservative/moderate/aggressive
+    timeframe: str = "medium"  # short, medium, long
+    risk_tolerance: str = "moderate"  # conservative, moderate, aggressive
 
 class AnalysisMetrics(BaseModel):
     """Model for analysis metrics"""
@@ -87,8 +97,8 @@ class FundamentalAnalysis(BaseModel):
     industry_outlook: str
 
 class NewsAnalysis(BaseModel):
-    overall_sentiment: str = Field(..., pattern="^(positive|negative|neutral|mixed)$")
-    key_developments: List[str] = Field(..., min_items=2, max_items=10)
+    overall_sentiment: str
+    key_developments: List[str] = Field(default_factory=list)
     market_perception: str
 
 class PriceTargets(BaseModel):
@@ -97,27 +107,20 @@ class PriceTargets(BaseModel):
     long_term: float
 
 class StockAnalysis(BaseModel):
-    recommendation: str = Field(..., pattern="^(BUY|HOLD|SELL)$")
-    confidence_level: float = Field(..., ge=0.0, le=1.0)
+    recommendation: str
+    confidence_level: float
     summary: str
-    technical_analysis: TechnicalAnalysis
-    fundamental_analysis: FundamentalAnalysis
+    technical_analysis: dict
+    fundamental_analysis: dict
     news_analysis: NewsAnalysis
-    risk_factors: List[str] = Field(..., min_items=3, max_items=5)
-    opportunities: List[str] = Field(..., min_items=3, max_items=5)
-    price_targets: PriceTargets
+    risk_factors: List[str]
+    opportunities: List[str]
+    price_targets: dict
 
     @classmethod
-    def parse_raw(cls, content: str) -> 'StockAnalysis':
-        """Parse raw JSON response into StockAnalysis object"""
+    def parse_raw(cls, content: str):
         try:
-            # Remove any markdown code block formatting if present
-            content = re.sub(r'```json\n|\n```|```', '', content)
-            
-            # Parse the JSON
             data = json.loads(content)
-            
-            # Validate and create instance
             return cls(**data)
         except Exception as e:
             raise ValueError(f"Failed to parse analysis response: {str(e)}")

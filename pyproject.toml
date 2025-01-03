@@ -24,6 +24,8 @@ langchain-google-genai = "^2.0.7"
 anthropic = "^0.42.0"
 dependency-injector = "^4.44.0"
 python-dotenv = "^1.0.1"
+finnhub-python = "^2.4.22"
+torch = "2.0.0"
 
 
 [tool.poetry.group.dev.dependencies]

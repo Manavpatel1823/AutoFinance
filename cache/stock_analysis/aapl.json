@@ -1,0 +1,57 @@
+{
+  "data": {
+    "ticker": "AAPL",
+    "success": true,
+    "message": "Analysis completed successfully",
+    "data": {
+      "recommendation": "HOLD",
+      "confidence_level": 0.7,
+      "summary": "Apple's stock has been relatively flat over the past 6 months, with a slight decline of 0.5577%. The company's recent financial performance has been mixed, with revenue growth slowing down and profit margins remaining steady. Technically, the stock is trading in a sideways trend, with the RSI indicating a neutral momentum. The recent news about the Siri spying lawsuit settlement and iPhone discounts in China could have a positive impact on the stock in the short term. However, the overall market sentiment towards Apple is mixed, with some analysts expressing concerns about the company's growth potential and competitive position in the smartphone market. Overall, we recommend holding Apple stock for now, as we believe the recent news is not significant enough to warrant a buy or sell recommendation.",
+      "technical_analysis": {
+        "trend": "sideways",
+        "support_levels": [
+          239.81081533296143,
+          237.8236978149414
+        ],
+        "resistance_levels": [
+          249.84524993896486,
+          259.8796845449683
+        ],
+        "momentum": "neutral",
+        "volume_analysis": "N/A"
+      },
+      "fundamental_analysis": {
+        "valuation": "fairly valued",
+        "growth_potential": "moderate",
+        "financial_health": "strong",
+        "competitive_position": "strong",
+        "industry_outlook": "positive"
+      },
+      "news_analysis": {
+        "overall_sentiment": "mixed",
+        "key_developments": [
+          "Apple Agrees to Pay $95M to End Siri Spying Lawsuit",
+          "Apple to offer iPhone discounts in China, Reuters reports"
+        ],
+        "market_perception": "The market is cautiously optimistic about Apple's recent news. The settlement of the Siri lawsuit removes a potential legal overhang, while the iPhone discounts in China could boost sales in a key market. However, some analysts are concerned about the company's slowing revenue growth and competitive position in the smartphone market."
+      },
+      "risk_factors": [
+        "Slowing revenue growth",
+        "Competition from other smartphone manufacturers",
+        "Regulatory risks"
+      ],
+      "opportunities": [
+        "Expansion into new markets",
+        "Development of new products and services",
+        "Growth of the AI market"
+      ],
+      "price_targets": {
+        "short_term": 245,
+        "medium_term": 250,
+        "long_term": 260
+      }
+    },
+    "error": null
+  },
+  "timestamp": "2025-01-03T09:51:10.573951"
+}

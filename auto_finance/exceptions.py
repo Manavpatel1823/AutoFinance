@@ -1,5 +1,5 @@
 class APIError(Exception):
-    """Exception raised for API-related errors"""
+    """Exception raised for API-related errors."""
     pass
 
 class ConfigurationError(Exception):

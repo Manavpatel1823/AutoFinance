@@ -1,0 +1,57 @@
+{
+  "data": {
+    "ticker": "MSFT",
+    "success": true,
+    "message": "Analysis completed successfully",
+    "data": {
+      "recommendation": "BUY",
+      "confidence_level": 0.75,
+      "summary": "Microsoft (MSFT) is a strong buy due to its solid fundamentals, positive news sentiment, and bullish technical indicators. The company's recent focus on AI and cloud computing positions it well for future growth. While the stock has experienced a slight decline in the past 6 months, the overall trend remains positive. The recent rating downgrade for Palo Alto Networks and the positive news surrounding AI stocks further support a bullish outlook for MSFT.",
+      "technical_analysis": {
+        "trend": "bullish",
+        "support_levels": [
+          417.37666457975337,
+          424.6369607543945
+        ],
+        "resistance_levels": [
+          428.4236993408203,
+          438.4044952392578
+        ],
+        "momentum": "neutral",
+        "volume_analysis": "neutral"
+      },
+      "fundamental_analysis": {
+        "valuation": "fairly valued",
+        "growth_potential": "high",
+        "financial_health": "strong",
+        "competitive_position": "strong",
+        "industry_outlook": "positive"
+      },
+      "news_analysis": {
+        "overall_sentiment": "positive",
+        "key_developments": [
+          "Microsoft's focus on AI and cloud computing positions it well for future growth.",
+          "Positive news surrounding AI stocks and the rating downgrade for Palo Alto Networks support a bullish outlook for MSFT."
+        ],
+        "market_perception": "positive"
+      },
+      "risk_factors": [
+        "Competition from other tech giants such as Apple and Google.",
+        "Regulatory changes in the tech industry.",
+        "Economic downturn could impact demand for tech products."
+      ],
+      "opportunities": [
+        "Growing demand for AI and cloud computing services.",
+        "Expansion into new markets and partnerships.",
+        "Continued innovation and product development."
+      ],
+      "price_targets": {
+        "short_term": 435.0,
+        "medium_term": 450.0,
+        "long_term": 475.0
+      }
+    },
+    "error": null
+  },
+  "timestamp": "2025-01-03T09:52:08.994957"
+}

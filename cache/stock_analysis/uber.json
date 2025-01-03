@@ -1,0 +1,58 @@
+{
+  "data": {
+    "ticker": "UBER",
+    "success": true,
+    "message": "Analysis completed successfully",
+    "data": {
+      "recommendation": "HOLD",
+      "confidence_level": 0.6,
+      "summary": "Uber's stock has been volatile recently, with a slight upward trend over the past 6 months. The company's fundamentals are mixed, with high growth potential but concerns about profitability. Technically, the stock is in a neutral trend with mixed momentum and volume. Recent news has been mostly negative, with downgrades from analysts and concerns about legal issues. Overall, while Uber has long-term opportunities, the current market conditions and near-term risks warrant a HOLD recommendation.",
+      "technical_analysis": {
+        "trend": "neutral",
+        "support_levels": [
+          58.12,
+          62.15
+        ],
+        "resistance_levels": [
+          66.18,
+          68.81
+        ],
+        "momentum": "mixed",
+        "volume_analysis": "neutral"
+      },
+      "fundamental_analysis": {
+        "valuation": "fairly valued",
+        "growth_potential": "high",
+        "financial_health": "mixed",
+        "competitive_position": "strong",
+        "industry_outlook": "positive"
+      },
+      "news_analysis": {
+        "overall_sentiment": "negative",
+        "key_developments": [
+          "JMP Securities Downgrades Uber Technologies (UBER)",
+          "Analyst Explains Why Uber Technologies (UBER) is His Top Pick for 2025, Negates Robotaxi Concerns",
+          "Concerns About Uber Are Overblown. Why Investors Should Consider the Stock for 2025."
+        ],
+        "market_perception": "mixed"
+      },
+      "risk_factors": [
+        "Regulatory and legal challenges",
+        "Competition from ride-sharing and taxi services",
+        "Dependence on drivers and contractors"
+      ],
+      "opportunities": [
+        "Expansion into new markets",
+        "Growth in food delivery and other services",
+        "Development of autonomous vehicles"
+      ],
+      "price_targets": {
+        "short_term": 66.0,
+        "medium_term": 70.0,
+        "long_term": 80.0
+      }
+    },
+    "error": null
+  },
+  "timestamp": "2025-01-03T09:56:31.959636"
+}

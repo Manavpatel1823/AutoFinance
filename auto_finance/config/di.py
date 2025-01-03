@@ -4,6 +4,7 @@ from auto_finance.agents.analysis_agent import StockAnalysisAgent
 from auto_finance.tools.market_data import MarketDataTool
 from auto_finance.tools.news_data import NewsDataTool
 from auto_finance.llm.google_adapter import GoogleGenerativeAIAdapter
+import finnhub
 
 class Container(containers.DeclarativeContainer):
     """Dependency Injection Container"""
@@ -14,26 +15,38 @@ class Container(containers.DeclarativeContainer):
     config.from_dict(load_config())
 
     # Configure Google LLM adapter
-    google_llm = providers.Singleton(
+    llm_adapter = providers.Singleton(
         GoogleGenerativeAIAdapter,
         google_api_key=config.google_api_key,
     )
     
-    # Tools with Alpha Vantage API key
+    # Initialize Finnhub client
+    finnhub_client = providers.Singleton(
+        finnhub.Client,
+        api_key=config.finnhub_key
+    )
+    
+    # Market data tool with Finnhub
     market_data_tool = providers.Singleton(
         MarketDataTool,
-        alpha_vantage_key=config.alpha_vantage_key
+        finnhub_client=finnhub_client
     )
     
+    # News data tool with Finnhub
     news_data_tool = providers.Singleton(
         NewsDataTool,
-        api_key=config.alpha_vantage_key
+        finnhub_client=finnhub_client
     )
     
-    # Agents with their dependencies
+    # Stock analysis agent with its dependencies
     stock_analysis_agent = providers.Singleton(
         StockAnalysisAgent,
-        llm_adapter=google_llm,
+        llm_adapter=llm_adapter,
         market_tool=market_data_tool,
         news_tool=news_data_tool
     )
+def create_container():
+    """Create and return configured container"""
+    container = Container()
+    container.init_resources()
+    return container
