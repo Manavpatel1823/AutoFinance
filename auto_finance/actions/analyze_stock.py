@@ -123,7 +123,7 @@ def export_to_csv(results: List[AgentResponse], output_file: str):
                 'Fundamental Rating': 'N/A',
                 'News Sentiment': 'N/A',
                 'Analysis Date': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
-                'Error': result.error
+                'Summary': 'N/A',
             })
     
     # Sort by confidence level and recommendation

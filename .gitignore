@@ -44,3 +44,6 @@ htmlcov/
 
 # Local configs
 config.local.py
+
+# Cache
+cache/
