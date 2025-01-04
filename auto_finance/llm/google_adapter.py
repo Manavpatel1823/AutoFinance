@@ -8,7 +8,7 @@ class GoogleGenerativeAIAdapter(BaseLLMAdapter):
     
     def __init__(
         self,
-        model_name: str = "gemini-pro",
+        model_name: str = "gemini-1.5-pro",
         temperature: float = 0.3,
         google_api_key: str = None,
         **kwargs

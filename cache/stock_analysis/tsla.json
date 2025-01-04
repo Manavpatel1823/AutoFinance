@@ -1,63 +1,57 @@
 {
   "data": {
-    "ticker": "TSLA",
-    "success": true,
-    "message": "Analysis completed successfully",
-    "data": {
-      "recommendation": "HOLD",
-      "confidence_level": 0.65,
-      "summary": "Tesla's recent performance has been mixed, with some positive developments and some challenges. The stock has been under pressure due to concerns about slowing demand, production issues, and increased competition. However, the company's long-term growth potential remains strong, and it continues to make progress in key areas such as electric vehicle technology and autonomous driving. Overall, we believe that Tesla is a hold for now, with potential for upside in the medium to long term.",
-      "technical_analysis": {
-        "trend": "bearish",
-        "support_levels": [
-          362.65627633780537,
-          352.93320220947265
-        ],
-        "resistance_levels": [
-          422.1574996948242,
-          481.658723051843
-        ],
-        "momentum": "weak",
-        "volume_analysis": "low"
-      },
-      "fundamental_analysis": {
-        "valuation": "overvalued",
-        "growth_potential": "high",
-        "financial_health": "strong",
-        "competitive_position": "strong",
-        "industry_outlook": "positive"
-      },
-      "news_analysis": {
-        "overall_sentiment": "negative",
-        "key_developments": [
-          "Tesla's 2024 sales drop due to Cybertruck delay and fierce competition",
-          "Tesla: Major Q4 Delivery Disappointment",
-          "Tesla's China Sales Continued to Fall in December",
-          "Tesla\u2019s Sales Fell in 2024 for the First Time Ever"
-        ],
-        "market_perception": "Tesla's stock has been under pressure due to concerns about slowing demand, production issues, and increased competition."
-      },
-      "risk_factors": [
-        "Slowing demand for electric vehicles",
-        "Production issues and supply chain disruptions",
-        "Increased competition from traditional automakers and new EV startups",
-        "Regulatory challenges and safety concerns",
-        "Elon Musk's erratic behavior and potential distractions"
+    "recommendation": "HOLD",
+    "confidence_level": 0.7,
+    "summary": "Tesla's stock has been volatile recently due to a combination of positive and negative news. The company's 2024 sales dropped due to the Cybertruck delay and fierce competition, and it also experienced a major Q4 delivery disappointment. However, Tesla has also received positive broker comments and a price target raise. Technically, the stock is in a sideways trend with mixed momentum and volume. Fundamentally, Tesla has a high P/E ratio and low profit margins, but it also has strong revenue growth and a solid financial position. Overall, the stock is fairly valued and has moderate growth potential. There are both risks and opportunities to consider, and investors should carefully weigh these factors before making a decision.",
+    "technical_analysis": {
+      "trend": "sideways",
+      "support_levels": [
+        364.5032134501935,
+        353.24100006103515
       ],
-      "opportunities": [
-        "Continued growth in the electric vehicle market",
-        "Technological advancements and new product launches",
-        "Expansion into new markets and revenue streams",
-        "Government incentives and support for electric vehicles",
-        "Long-term potential for autonomous driving technology"
+      "resistance_levels": [
+        422.92350006103516,
+        481.3437866718768
       ],
-      "price_targets": {
-        "short_term": 360,
-        "medium_term": 420,
-        "long_term": 500
-      }
+      "momentum": "mixed",
+      "volume_analysis": "mixed"
     },
-    "error": null
+    "fundamental_analysis": {
+      "valuation": "fairly valued",
+      "growth_potential": "moderate",
+      "financial_health": "solid",
+      "competitive_position": "strong",
+      "industry_outlook": "positive"
+    },
+    "news_analysis": {
+      "overall_sentiment": "mixed",
+      "key_developments": [
+        "Tesla's 2024 sales drop due to Cybertruck delay and fierce competition",
+        "Tesla: Major Q4 Delivery Disappointment",
+        "Tesla: on the rebound with broker's comments",
+        "Tesla: price target raised at Canaccord"
+      ],
+      "market_perception": "Tesla's stock is seen as a volatile but potentially rewarding investment. The company's recent sales decline has raised some concerns, but analysts remain optimistic about its long-term prospects."
+    },
+    "risk_factors": [
+      "Competition from established automakers and new EV startups",
+      "Production delays and supply chain disruptions",
+      "Regulatory changes and environmental concerns",
+      "Tesla's reliance on a few key markets",
+      "Elon Musk's unpredictable behavior"
+    ],
+    "opportunities": [
+      "Growing demand for electric vehicles",
+      "Tesla's strong brand and loyal customer base",
+      "Expansion into new markets and product lines",
+      "Potential for autonomous driving technology",
+      "Government incentives for electric vehicles"
+    ],
+    "price_targets": {
+      "short_term": 420,
+      "medium_term": 450,
+      "long_term": 500
+    }
   },
-  "timestamp": "2025-01-03T09:42:06.907926"
+  "timestamp": "2025-01-03T18:56:00.168512"
 }

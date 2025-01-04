@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from auto_finance.exceptions import APIError
 import numpy as np
 from auto_finance.models.data_models import StockData
+from auto_finance.utils.cache import CacheManager
 
 logger = logging.getLogger(__name__)
 
@@ -36,22 +37,36 @@ class StockData(BaseModel):
     revenue_ttm: Optional[float] = None
     gross_profit_ttm: Optional[float] = None
 
+    def to_dict(self) -> dict:
+        """Convert StockData to dictionary for caching"""
+        return self.dict()
+
+    @classmethod
+    def from_dict(cls, data: dict) -> 'StockData':
+        """Create StockData from cached dictionary"""
+        return cls(**data)
+
 class MarketDataTool:
     """Market data tool using Finnhub with Yahoo Finance fallback"""
     
     def __init__(self, finnhub_client: finnhub.Client):
         self.finnhub_client = finnhub_client
-        self.cache = {}
-        self.cache_duration = timedelta(minutes=15)
+        self.cache = CacheManager("market_data")
+        self.news_cache = CacheManager("news")
+        self.analysis_cache = CacheManager("stock_analysis")
         logger.info("Initialized MarketDataTool with Finnhub and Yahoo Finance fallback")
 
     def get_stock_data(self, symbol: str) -> StockData:
         """Get stock data from Finnhub with Yahoo Finance fallback"""
         try:
             # Check cache first
-            if self._is_cached(symbol):
+            cached_data = self.cache.get(
+                symbol,
+                deserializer=StockData.from_dict
+            )
+            if cached_data:
                 logger.debug(f"Returning cached data for {symbol}")
-                return self.cache[symbol]['data']
+                return cached_data
 
             logger.info(f"Fetching stock data for {symbol}")
             
@@ -65,7 +80,7 @@ class MarketDataTool:
                 logger.info(f"Successfully fetched Yahoo data for {symbol}")
             
             # Cache the result
-            self._cache_data(symbol, data)
+            self.cache.set(symbol, data.to_dict())
             return data
 
         except Exception as e:
@@ -296,16 +311,51 @@ class MarketDataTool:
             logger.warning(f"Error calculating price change: {str(e)}")
             return 0.0
 
-    def _is_cached(self, symbol: str) -> bool:
-        """Check if we have fresh cached data"""
-        if symbol not in self.cache:
-            return False
-        age = datetime.now() - self.cache[symbol]['timestamp']
-        return age < self.cache_duration
-
-    def _cache_data(self, symbol: str, data: StockData):
-        """Cache the stock data"""
-        self.cache[symbol] = {
-            'data': data,
-            'timestamp': datetime.now()
-        }
+    def get_combined_data(self, symbol: str) -> Dict[str, Any]:
+        """
+        Get combined market, news, and analysis data with caching
+        
+        Args:
+            symbol: Stock symbol
+            
+        Returns:
+            Dictionary containing market data, news, and analysis with metadata
+        """
+        try:
+            # Get market data (already has caching built in)
+            market_data = self.get_stock_data(symbol)
+            
+            # Get cached or new news data
+            news_data = self.news_cache.get(
+                symbol,
+                deserializer=lambda x: x  # News data is already in correct format
+            )
+            
+            # Get cached or new analysis data
+            analysis_data = self.analysis_cache.get(
+                symbol,
+                deserializer=lambda x: x  # Analysis data is already in correct format
+            )
+            
+            result = {
+                "market_data": market_data.to_dict() if market_data else None,
+                "news": news_data,
+                "analysis": analysis_data
+            }
+            
+            # Add metadata about data freshness
+            result["metadata"] = {
+                "last_updated": datetime.now().isoformat(),
+                "data_sources": {
+                    "market": "cached" if self.cache.get(symbol) else "live",
+                    "news": "cached" if news_data else "none",
+                    "analysis": "cached" if analysis_data else "none"
+                }
+            }
+            
+            logger.debug(f"Combined data retrieved for {symbol}")
+            return result
+            
+        except Exception as e:
+            logger.error(f"Error getting combined data for {symbol}: {str(e)}", exc_info=True)
+            raise APIError(f"Failed to get combined data: {str(e)}")

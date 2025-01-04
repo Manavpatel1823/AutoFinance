@@ -1,11 +1,11 @@
 import sys
 
-from auto_finance.actions import analyze_stock
+from auto_finance.actions import analyze_stock, manage_portfolio
 from auto_finance.base import handler
 
 
 def main(raw_args):
-    actions = [analyze_stock]
+    actions = [analyze_stock, manage_portfolio]
 
     handler.handle(
         prog="python3 -m auto_finance.cli",

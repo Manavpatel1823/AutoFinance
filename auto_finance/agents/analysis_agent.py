@@ -9,6 +9,7 @@ from auto_finance.tools.market_data import MarketDataTool
 from auto_finance.tools.news_data import NewsDataTool
 from auto_finance.llm.base import BaseLLMAdapter
 from langchain.schema import HumanMessage
+from auto_finance.utils.cache import CacheManager
 
 logger = logging.getLogger(__name__)
 
@@ -32,11 +33,26 @@ class StockAnalysisAgent(BaseAgent):
         self.llm_adapter = llm_adapter
         self.market_tool = market_tool
         self.news_tool = news_tool
-        logger.info("Initialized StockAnalysisAgent")
+        self.analysis_cache = CacheManager("stock_analysis")  # Use 'stock_analysis' namespace
+        logger.info("Initialized StockAnalysisAgent with caching")
 
     def run(self, request: AnalysisRequest) -> AgentResponse:
         """Run stock analysis"""
         logger.info(f"Starting analysis for {request.symbol}")
+        
+        # Check if analysis is cached using 'stock_analysis' namespace
+        cached_analysis = self.analysis_cache.get(request.symbol, deserializer=StockAnalysis.parse_raw)
+        if cached_analysis:
+            logger.info(f"Using cached analysis for {request.symbol}")
+            return AgentResponse(
+                ticker=request.symbol,
+                success=True,
+                message="Analysis retrieved from cache",
+                data=cached_analysis.dict()
+            )
+        else:
+            logger.info(f"No cached analysis found for {request.symbol}")
+        
         try:
             # Gather data
             stock_data = self.market_tool.get_stock_data(request.symbol)
@@ -49,6 +65,9 @@ class StockAnalysisAgent(BaseAgent):
                 news_articles=news_articles
             )
             
+            # Cache the new analysis
+            self.analysis_cache.set(request.symbol, analysis)
+            
             return AgentResponse(
                 ticker=request.symbol,
                 success=True,
@@ -58,7 +77,7 @@ class StockAnalysisAgent(BaseAgent):
             
         except Exception as e:
             logger.error(f"Error in stock analysis for {request.symbol}: {str(e)}", exc_info=True)
-            raise
+            return AgentResponse.from_error(str(e), ticker=request.symbol)
 
     def _gather_stock_data(self, symbol: str) -> StockData:
         """Gather comprehensive stock data"""

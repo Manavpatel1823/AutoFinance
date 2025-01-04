@@ -1,57 +1,52 @@
 {
   "data": {
-    "ticker": "AAPL",
-    "success": true,
-    "message": "Analysis completed successfully",
-    "data": {
-      "recommendation": "HOLD",
-      "confidence_level": 0.7,
-      "summary": "Apple's stock has been relatively flat over the past 6 months, with a slight decline of 0.5577%. The company's recent financial performance has been mixed, with revenue growth slowing down and profit margins remaining steady. Technically, the stock is trading in a sideways trend, with the RSI indicating a neutral momentum. The recent news about the Siri spying lawsuit settlement and iPhone discounts in China could have a positive impact on the stock in the short term. However, the overall market sentiment towards Apple is mixed, with some analysts expressing concerns about the company's growth potential and competitive position in the smartphone market. Overall, we recommend holding Apple stock for now, as we believe the recent news is not significant enough to warrant a buy or sell recommendation.",
-      "technical_analysis": {
-        "trend": "sideways",
-        "support_levels": [
-          239.81081533296143,
-          237.8236978149414
-        ],
-        "resistance_levels": [
-          249.84524993896486,
-          259.8796845449683
-        ],
-        "momentum": "neutral",
-        "volume_analysis": "N/A"
-      },
-      "fundamental_analysis": {
-        "valuation": "fairly valued",
-        "growth_potential": "moderate",
-        "financial_health": "strong",
-        "competitive_position": "strong",
-        "industry_outlook": "positive"
-      },
-      "news_analysis": {
-        "overall_sentiment": "mixed",
-        "key_developments": [
-          "Apple Agrees to Pay $95M to End Siri Spying Lawsuit",
-          "Apple to offer iPhone discounts in China, Reuters reports"
-        ],
-        "market_perception": "The market is cautiously optimistic about Apple's recent news. The settlement of the Siri lawsuit removes a potential legal overhang, while the iPhone discounts in China could boost sales in a key market. However, some analysts are concerned about the company's slowing revenue growth and competitive position in the smartphone market."
-      },
-      "risk_factors": [
-        "Slowing revenue growth",
-        "Competition from other smartphone manufacturers",
-        "Regulatory risks"
+    "recommendation": "HOLD",
+    "confidence_level": 0.7,
+    "summary": "Apple's stock (AAPL) shows mixed signals. Technically, it's in a neutral trend with mixed momentum and volume. Fundamentally, the company faces challenges in China and a potential lawsuit settlement, but it also has a strong financial position and growth potential in AI. Recent news is mostly negative, but the overall sentiment remains neutral. Given the current market conditions and AAPL's specific situation, a HOLD recommendation is appropriate.",
+    "technical_analysis": {
+      "trend": "neutral",
+      "support_levels": [
+        239.97,
+        237.84
       ],
-      "opportunities": [
-        "Expansion into new markets",
-        "Development of new products and services",
-        "Growth of the AI market"
+      "resistance_levels": [
+        249.89,
+        259.8
       ],
-      "price_targets": {
-        "short_term": 245,
-        "medium_term": 250,
-        "long_term": 260
-      }
+      "momentum": "mixed",
+      "volume_analysis": "mixed"
     },
-    "error": null
+    "fundamental_analysis": {
+      "valuation": "fairly valued",
+      "growth_potential": "moderate",
+      "financial_health": "strong",
+      "competitive_position": "strong",
+      "industry_outlook": "positive"
+    },
+    "news_analysis": {
+      "overall_sentiment": "neutral",
+      "key_developments": [
+        "Apple Agrees to Pay $95M to End Siri Spying Lawsuit",
+        "Apple to offer iPhone discounts in China, Reuters reports",
+        "Apple's China troubles mount as foreign phone sales sink for 4th month"
+      ],
+      "market_perception": "mixed"
+    },
+    "risk_factors": [
+      "Competition from other tech giants",
+      "Slowdown in China market",
+      "Potential lawsuits and regulatory challenges"
+    ],
+    "opportunities": [
+      "Growth in AI and cloud services",
+      "Expansion into new markets",
+      "Strong brand loyalty"
+    ],
+    "price_targets": {
+      "short_term": 245.0,
+      "medium_term": 250.0,
+      "long_term": 260.0
+    }
   },
-  "timestamp": "2025-01-03T09:51:10.573951"
+  "timestamp": "2025-01-03T18:55:27.530167"
 }
