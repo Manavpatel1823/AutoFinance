@@ -41,7 +41,7 @@ def analyze_stocks(tickers: List[str], container: Container) -> List[AgentRespon
         List of analysis results
     """
     logger.info(f"Starting analysis for tickers: {tickers}")
-    agent = container.stock_analysis_agent()
+    agent = container.analysis_agent()
     results = []
     cache = StockAnalysisCache()
     
@@ -67,8 +67,9 @@ def analyze_stocks(tickers: List[str], container: Container) -> List[AgentRespon
             result = agent.run(request)
             logger.info(f"Analysis completed for {ticker}")
             logger.info(f"Analysis result: {result}")
-            # Cache the result
-            cache.set(ticker, result)
+            # Cache the result 
+            if result.success:
+                cache.set(ticker, result)
             results.append(result)
         except Exception as e:
             logger.error(f"Failed to analyze {ticker}: {str(e)}", exc_info=True)

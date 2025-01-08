@@ -257,10 +257,19 @@ class StockAnalysis(BaseModel):
         try:
             data = content
             if isinstance(content, str):
-                data = json.loads(content)  # Assume it's already a dict if not a string
-            # Log the data being parsed
+                # Remove markdown code block formatting
+                content = content.strip()
+                if content.startswith("```json"):
+                    content = content[7:]  # Remove ```json
+                elif content.startswith("```"):
+                    content = content[3:]  # Remove ```
+                if content.endswith("```"):
+                    content = content[:-3]  # Remove trailing ```
+                content = content.strip()
+                
+                data = json.loads(content)  # Parse the cleaned JSON string
+                
             logger.debug(f"Parsing data for StockAnalysis: {data}")
-
             return cls(**data)
         except Exception as e:
             logger.error(f"Failed to parse analysis response: {str(e)}")
