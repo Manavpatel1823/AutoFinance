@@ -26,6 +26,15 @@ dependency-injector = "^4.44.0"
 python-dotenv = "^1.0.1"
 finnhub-python = "^2.4.22"
 torch = "2.0.0"
+newspaper3k = "^0.2.8"
+trafilatura = "^1.6.4"
+nltk = "^3.8.1"
+sentencepiece = "^0.2.0"
+protobuf = "^4.25.3"
+fastapi = "^0.115.0"
+uvicorn = {version = "^0.30.0", extras = ["standard"]}
+jinja2 = "^3.1.4"
+python-multipart = "^0.0.9"
 
 
 [tool.poetry.group.dev.dependencies]
@@ -55,4 +64,5 @@ warn_unused_configs = true
 disallow_untyped_defs = true
 
 [tool.poetry.scripts]
-auto_finance = "auto_finance.cli"
+auto_finance = "auto_finance.cli:cli"
+auto_finance_web = "auto_finance.webapp.app:run"

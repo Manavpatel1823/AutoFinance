@@ -21,6 +21,8 @@ class Container(containers.DeclarativeContainer):
     llm_adapter = providers.Singleton(
         GoogleGenerativeAIAdapter,
         google_api_key=config.google_api_key,
+        model_name=config.google_model_name,
+        temperature=config.google_temperature,
     )
     
     # Initialize Finnhub client

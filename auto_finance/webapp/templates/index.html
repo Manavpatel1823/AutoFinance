@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AutoFinance</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+            margin: 2rem;
+        }
+
+        .card {
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        h2 {
+            margin-top: 0;
+        }
+
+        input[type=text],
+        input[type=file] {
+            padding: 0.5rem;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            width: 100%;
+        }
+
+        button {
+            padding: 0.6rem 1rem;
+            border: none;
+            background: #2563eb;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        form {
+            display: grid;
+            gap: 0.75rem;
+        }
+
+        .row {
+            display: grid;
+            gap: 0.5rem;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>AutoFinance</h1>
+
+    <div class="card">
+        <h2>Analyze Stocks</h2>
+        <form method="post" action="/analyze-stock">
+            <div class="row">
+                <label for="stock_ticker">Ticker(s) (comma-separated):</label>
+                <input type="text" id="stock_ticker" name="stock_ticker" placeholder="AAPL, MSFT, TSLA" required />
+            </div>
+            <div class="row">
+                <button type="submit">Analyze</button>
+                <button type="submit" formaction="/analyze-stock.csv">Download CSV</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Analyze Portfolio (Upload CSV)</h2>
+        <form method="post" action="/manage-portfolio" enctype="multipart/form-data">
+            <div class="row">
+                <input type="file" name="file" accept=".csv" required />
+            </div>
+            <div class="row">
+                <button type="submit">Upload & Analyze</button>
+            </div>
+        </form>
+    </div>
+</body>
+
+</html>

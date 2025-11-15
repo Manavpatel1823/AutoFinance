@@ -1,4 +1,4 @@
-from typing import Dict, List, Any, Optional
+from typing import Dict, List, Any, Optional, Callable
 from datetime import datetime
 import logging
 from langchain_core.messages import HumanMessage
@@ -50,24 +50,28 @@ class PortfolioAgent(BaseAgent):
         self.analysis_agent = analysis_agent
         logger.info("Initialized PortfolioAgent with dependencies")
 
-    def run(self, portfolio: Portfolio) -> AgentResponse:
+    def run(self, portfolio: Portfolio, progress_callback: Optional[Callable[[int, int, str], None]] = None) -> AgentResponse:
         """Run portfolio analysis"""
         try:
             logger.info("Running portfolio agent with action: analyze")
-            return self._analyze_portfolio(portfolio)
+            return self._analyze_portfolio(portfolio, progress_callback=progress_callback)
         except Exception as e:
             logger.error(f"Portfolio analysis failed: {str(e)}", exc_info=True)
             return AgentResponse.from_error(str(e))
 
-    def _analyze_portfolio(self, portfolio: Portfolio) -> AgentResponse:
+    def _analyze_portfolio(self, portfolio: Portfolio, progress_callback: Optional[Callable[[int, int, str], None]] = None) -> AgentResponse:
         """Analyze portfolio and generate recommendations"""
         try:
             # Get individual stock analyses
             stock_analyses = {}
             cache_manager = CacheManager("stock_analysis")  # Initialize cache manager
+            total_steps = len(portfolio.positions) + 1  # positions + final LLM step
+            completed_steps = 0
             
             for position in portfolio.positions:
                 logger.info(f"Processing position: {position.symbol}")
+                if progress_callback:
+                    progress_callback(completed_steps, total_steps, f"Analyzing {position.symbol}")
                 
                 # Try to get cached analysis
                 try:
@@ -75,6 +79,9 @@ class PortfolioAgent(BaseAgent):
                     if cached_data and 'data' in cached_data:
                         logger.info(f"Using cached analysis for {position.symbol}")
                         stock_analyses[position.symbol] = cached_data['data']
+                        completed_steps += 1
+                        if progress_callback:
+                            progress_callback(completed_steps, total_steps, f"Cached analysis for {position.symbol}")
                         continue
                 except Exception as e:
                     logger.warning(f"Failed to load cached analysis for {position.symbol}: {str(e)}")
@@ -83,6 +90,9 @@ class PortfolioAgent(BaseAgent):
                 analysis = self.analysis_agent.run(AnalysisRequest(symbol=position.symbol))
                 if analysis.success:
                     stock_analyses[position.symbol] = analysis.data
+                completed_steps += 1
+                if progress_callback:
+                    progress_callback(completed_steps, total_steps, f"Analyzed {position.symbol}")
 
             # Calculate portfolio metrics
             metrics = self._calculate_portfolio_metrics(portfolio)
@@ -91,15 +101,32 @@ class PortfolioAgent(BaseAgent):
             prompt = self._prepare_portfolio_prompt(portfolio, stock_analyses, metrics)
             logger.info(f"Prompt: {prompt}")
             
-            # Get LLM recommendations
-            response = self.llm_adapter.invoke([
-                HumanMessage(content=self.SYSTEM_PROMPT),
-                HumanMessage(content=prompt)
-            ])
-            logger.info(f"Response: {response.content}")
+            # Get LLM recommendations with graceful fallback on quota errors
+            try:
+                response = self.llm_adapter.invoke([
+                    HumanMessage(content=self.SYSTEM_PROMPT),
+                    HumanMessage(content=prompt)
+                ])
+                logger.info(f"Response: {response.content}")
+                analysis_result = self._parse_llm_response(response.content)
+            except Exception as e:
+                # Fallback: no LLM output, return structure with zero recommendations
+                logger.error(f"LLM invocation failed, falling back without recommendations: {str(e)}")
+                analysis_result = {
+                    "recommendations": [],
+                    "tax_implications": [],
+                    "strategy": {
+                        "summary": "LLM unavailable (quota or error)",
+                        "risk_management": "Review risk metrics manually",
+                        "sector_advice": "Review sector weights manually"
+                    }
+                }
+            finally:
+                completed_steps = total_steps
+                if progress_callback:
+                    progress_callback(completed_steps, total_steps, "Finalizing results")
 
-            # Parse LLM response
-            analysis_result = self._parse_llm_response(response.content)
+            logger.info(f"Analysis result: {analysis_result}")
             
             return AgentResponse.from_success(
                 data={

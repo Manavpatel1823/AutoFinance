@@ -165,14 +165,49 @@ class StockAnalysisAgent(BaseAgent):
             analysis_prompt = StockAnalysisPrompts.get_analysis_prompt(prompt_data)
             logger.info(f"Analysis prompt: {analysis_prompt}")
 
-            # Get LLM response
-            response = self.llm_adapter.invoke(messages=[
-                HumanMessage(content=StockAnalysisPrompts.SYSTEM_PROMPT),
-                HumanMessage(content=analysis_prompt)
-            ])
-            logger.info(f"LLM response: {response.content}")
-            # Parse response into StockAnalysis object
-            analysis = StockAnalysis.parse_raw(response.content)
+            # Get LLM response with graceful fallback on quota errors
+            try:
+                response = self.llm_adapter.invoke(messages=[
+                    HumanMessage(content=StockAnalysisPrompts.SYSTEM_PROMPT),
+                    HumanMessage(content=analysis_prompt)
+                ])
+                logger.info(f"LLM response: {response.content}")
+                analysis = StockAnalysis.parse_raw(response.content)
+            except Exception as e:
+                logger.error(f"LLM error, falling back to heuristic analysis: {str(e)}")
+                # Minimal heuristic fallback using available data
+                tech_trend = "bullish" if stock_data.ma_50 >= stock_data.ma_200 else "bearish"
+                analysis = StockAnalysis(
+                    recommendation="HOLD",
+                    confidence_level=0.3,
+                    summary="LLM unavailable (quota or error). Basic heuristic summary based on moving averages and RSI.",
+                    technical_analysis={
+                        "trend": tech_trend,
+                        "support_levels": [float(stock_data.ma_50 or 0), float(stock_data.ma_200 or 0)],
+                        "resistance_levels": [float(stock_data.ma_50 or 0), float(stock_data.ma_200 or 0)],
+                        "momentum": f"RSI {stock_data.rsi:.1f}",
+                        "volume_analysis": "Insufficient data"
+                    },
+                    fundamental_analysis={
+                        "valuation": "N/A" if stock_data.pe_ratio is None else ("attractive" if stock_data.pe_ratio < 20 else "expensive"),
+                        "growth_potential": "N/A",
+                        "financial_health": "N/A",
+                        "competitive_position": "N/A",
+                        "industry_outlook": "N/A"
+                    },
+                    news_analysis={
+                        "overall_sentiment": "neutral",
+                        "key_developments": [],
+                        "market_perception": "N/A"
+                    },
+                    risk_factors=["LLM unavailable"],
+                    opportunities=["Re-run when quota resets"],
+                    price_targets={
+                        "short_term": float(stock_data.current_price or 0),
+                        "medium_term": float(stock_data.current_price or 0),
+                        "long_term": float(stock_data.current_price or 0)
+                    }
+                )
             return analysis
             
         except Exception as e:

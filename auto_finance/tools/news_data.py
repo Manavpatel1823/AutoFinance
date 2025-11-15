@@ -1,27 +1,38 @@
-from typing import List, Dict, Optional, Any
+from typing import List, Dict, Optional, Any, Tuple
 from datetime import datetime, timedelta
 import yfinance as yf
 import finnhub
 import logging
 from pydantic import BaseModel
-from transformers import AutoModelForSequenceClassification, AutoTokenizer
+from transformers import AutoModelForSequenceClassification, AutoTokenizer, pipeline
 import torch
 import numpy as np
 from auto_finance.exceptions import APIError
 from auto_finance.utils.cache import CacheManager
 import json
 from auto_finance.models.data_models import NewsArticle
+import requests
+from bs4 import BeautifulSoup
+import trafilatura
+from newspaper import Article
+import nltk
 
 logger = logging.getLogger(__name__)
 
-class NewsArticle(BaseModel):
-    title: str
-    pub_date: datetime
-    source: str
-    summary: str
-    url: Optional[str] = None
-    sentiment_score: Optional[float] = None
-    sentiment_label: Optional[str] = None
+# Download required NLTK data
+try:
+    nltk.data.find('tokenizers/punkt')
+except LookupError:
+    nltk.download('punkt')
+
+# class NewsArticle(BaseModel):
+#     title: str
+#     pub_date: datetime
+#     source: str
+#     summary: str
+#     url: Optional[str] = None
+#     sentiment_score: Optional[float] = None
+#     sentiment_label: Optional[str] = None
 
 class NewsDataTool:
     """News data tool using Finnhub with Yahoo Finance fallback"""
@@ -37,11 +48,16 @@ class NewsDataTool:
             self.finbert = AutoModelForSequenceClassification.from_pretrained("ProsusAI/finbert")
             self.tokenizer = AutoTokenizer.from_pretrained("ProsusAI/finbert")
             self.labels = ["negative", "neutral", "positive"]
+            
+            # Initialize summarization pipeline
+            self.summarizer = pipeline("summarization", model="facebook/bart-large-cnn")
+            
             logger.info("Successfully loaded FinBERT model and tokenizer")
         except Exception as e:
             logger.error(f"Failed to load FinBERT model: {str(e)}")
             self.finbert = None
             self.tokenizer = None
+            self.summarizer = None
 
     def get_stock_news(
         self,
@@ -62,18 +78,20 @@ class NewsDataTool:
             if cached_news:
                 return cached_news
 
-            # Fetch fresh data
+            # Fetch fresh data - try Yahoo first, then Finnhub as fallback
             try:
-                news_list = self._get_finnhub_news(symbol, days_back)
-                logger.info(f"Successfully retrieved {len(news_list)} articles from Finnhub")
-            except Exception as e:
-                logger.warning(f"Finnhub news fetch failed, falling back to Yahoo: {str(e)}")
                 news_list = self._get_yahoo_news(symbol, days_back)
-                logger.info(f"Retrieved {len(news_list)} articles from Yahoo")
+                logger.info(f"Successfully retrieved {len(news_list)} articles from Yahoo")
+            except Exception as e:
+                logger.warning(f"Yahoo news fetch failed, falling back to Finnhub: {str(e)}")
+                news_list = self._get_finnhub_news(symbol, days_back)
+                logger.info(f"Retrieved {len(news_list)} articles from Finnhub")
 
-            # Process articles
+            # Process articles for sentiment
             for article in news_list:
+                logger.info("Processing article: %s", article.title)
                 if not article.sentiment_score:
+                    # Use full summary for sentiment analysis if available
                     text = f"{article.title} {article.summary}"
                     sentiment_score, sentiment_label = self._analyze_sentiment(text)
                     article.sentiment_score = sentiment_score
@@ -91,6 +109,99 @@ class NewsDataTool:
         except Exception as e:
             logger.error(f"Failed to fetch news for {symbol}: {str(e)}", exc_info=True)
             return []
+
+    def _fetch_article_content(self, url: str) -> Tuple[str, str]:
+        """
+        Fetch and extract article content from URL
+        Returns tuple of (full_text, summary)
+        """
+        try:
+            logger.info(f"Fetching article content from {url}")
+            
+            # Try multiple methods to get the article content
+            full_text = ""
+            
+            # Method 1: Try newspaper3k
+            try:
+                article = Article(url)
+                article.download()
+                article.parse()
+                if article.text:
+                    full_text = article.text
+            except Exception as e:
+                logger.warning(f"newspaper3k extraction failed: {str(e)}")
+            
+            # Method 2: Try trafilatura if newspaper3k failed
+            if not full_text:
+                try:
+                    downloaded = trafilatura.fetch_url(url)
+                    if downloaded:
+                        full_text = trafilatura.extract(downloaded)
+                except Exception as e:
+                    logger.warning(f"trafilatura extraction failed: {str(e)}")
+            
+            # Method 3: Basic BeautifulSoup as last resort
+            if not full_text:
+                headers = {
+                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+                }
+                response = requests.get(url, headers=headers, timeout=10)
+                soup = BeautifulSoup(response.text, 'html.parser')
+                
+                # Remove script and style elements
+                for script in soup(["script", "style"]):
+                    script.decompose()
+                
+                full_text = soup.get_text(separator='\n')
+            
+            if not full_text:
+                return "", ""
+            
+            # Clean the text
+            full_text = self._clean_text(full_text)
+            
+            # Generate summary
+            summary = self._generate_summary(full_text)
+            
+            return full_text, summary
+            
+        except Exception as e:
+            logger.error(f"Error fetching article content: {str(e)}")
+            return "", ""
+
+    def _clean_text(self, text: str) -> str:
+        """Clean extracted text content"""
+        # Remove extra whitespace
+        text = ' '.join(text.split())
+        
+        # Remove very short lines (likely noise)
+        lines = [line.strip() for line in text.split('\n') if len(line.strip()) > 30]
+        
+        return '\n'.join(lines)
+
+    def _generate_summary(self, text: str, max_length: int = 150, min_length: int = 50) -> str:
+        """Generate a concise summary of the article text"""
+        try:
+            if not self.summarizer:
+                # Fallback to basic summarization if BART not available
+                sentences = nltk.sent_tokenize(text)
+                return ' '.join(sentences[:3])
+            
+            # Split text into chunks if too long
+            max_chunk_length = 1024
+            chunks = [text[i:i + max_chunk_length] for i in range(0, len(text), max_chunk_length)]
+            
+            summaries = []
+            for chunk in chunks[:3]:  # Process first 3 chunks only
+                summary = self.summarizer(chunk, max_length=max_length, min_length=min_length, do_sample=False)
+                if summary:
+                    summaries.append(summary[0]['summary_text'])
+            
+            return ' '.join(summaries)
+            
+        except Exception as e:
+            logger.error(f"Error generating summary: {str(e)}")
+            return text[:200] + "..."  # Fallback to simple truncation
 
     def _get_finnhub_news(self, symbol: str, days_back: int) -> List[NewsArticle]:
         """Fetch news from Finnhub using free tier endpoint"""
@@ -115,11 +226,17 @@ class NewsDataTool:
             news_list = []
             for item in news_data:
                 try:
+                    # Fetch full article content and generate better summary
+                    full_text, better_summary = self._fetch_article_content(item.get('url', ''))
+                    
+                    # Use better summary if available, otherwise use Finnhub summary
+                    summary = better_summary if better_summary else item.get('summary', '')
+                    
                     article = NewsArticle(
                         title=item.get('headline', ''),
                         pub_date=datetime.fromtimestamp(item.get('datetime', 0)),
                         source=item.get('source', 'Unknown'),
-                        summary=item.get('summary', ''),
+                        summary=summary,
                         url=item.get('url')
                     )
                     news_list.append(article)
@@ -134,12 +251,24 @@ class NewsDataTool:
             raise
 
     def _get_yahoo_news(self, symbol: str, days_back: int) -> List[NewsArticle]:
-        """Fetch news from Yahoo Finance as fallback"""
+        """Fetch news from Yahoo Finance using Search API"""
         logger.info(f"Fetching Yahoo Finance news for {symbol}")
         
         try:
-            stock = yf.Ticker(symbol)
-            news_data = stock.news
+            # Use yfinance Search API instead of Ticker
+            search = yf.Search(
+                query=symbol,
+                max_results=1,  # We only need one quote result
+                news_count=50,  # Get more news items
+                lists_count=0,  # Don't need lists
+                include_cb=False,  # Don't need company breakdown
+                include_nav_links=False,  # Don't need navigation links
+                include_research=False,  # Don't need research reports
+                enable_fuzzy_query=False  # Exact match for ticker
+            )
+            
+            # Get news data from search results
+            news_data = search.news
             
             if not news_data:
                 logger.warning(f"No Yahoo news data found for {symbol}")
@@ -150,23 +279,34 @@ class NewsDataTool:
             
             for item in news_data:
                 try:
-                    dt = datetime.fromtimestamp(item.get('providerPublishTime', 0))
+                    # Get timestamp
+                    timestamp = item.get('providerPublishTime')
+                    if not timestamp:
+                        logger.warning(f"No timestamp found for article: {item.get('title', 'Unknown')}")
+                        continue
+                    
+                    dt = datetime.fromtimestamp(timestamp)
                     if dt < cutoff_date:
                         continue
-                        
+                    
                     article = NewsArticle(
                         title=item.get('title', ''),
                         pub_date=dt,
-                        source=item.get('publisher', 'Unknown'),
-                        summary=self._truncate_text(item.get('summary', '')),
-                        url=item.get('link')
+                        source=item.get('publisher', 'Yahoo Finance'),
+                        summary=item.get('summary', ''),
+                        url=item.get('link', '')
                     )
-                    news_list.append(article)
+                    
+                    # Only add articles that have either a title or summary
+                    if article.title or article.summary:
+                        news_list.append(article)
                         
                 except Exception as e:
                     logger.error(f"Error processing Yahoo news item: {str(e)}")
                     continue
             
+            # Sort by date (newest first) and return
+            news_list.sort(key=lambda x: x.pub_date, reverse=True)
             return news_list
                 
         except Exception as e:

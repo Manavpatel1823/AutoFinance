@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Analyzing Portfolio...</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+            margin: 2rem;
+        }
+
+        .bar {
+            height: 16px;
+            background: #e5e7eb;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .fill {
+            height: 100%;
+            background: #2563eb;
+            width: 0%;
+            transition: width .3s ease;
+        }
+
+        .wrap {
+            max-width: 560px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+        <h1>Analyzing Portfolio</h1>
+        <p id="msg">Starting...</p>
+        <div class="bar">
+            <div id="fill" class="fill"></div>
+        </div>
+        <p><span id="pct">0</span>%</p>
+        <p><em>Job: {{ job_id }}</em></p>
+    </div>
+
+    <script>
+        const jobId = "{{ job_id }}";
+        async function poll() {
+            try {
+                const res = await fetch(`/job-status/${jobId}`);
+                const data = await res.json();
+                if (data.error) {
+                    document.getElementById('msg').textContent = 'Error: ' + data.error;
+                    return;
+                }
+                const total = data.total || 1;
+                const done = Math.min(data.progress || 0, total);
+                const pct = Math.floor((done / total) * 100);
+                document.getElementById('fill').style.width = pct + '%';
+                document.getElementById('pct').textContent = pct;
+                document.getElementById('msg').textContent = data.message || data.status;
+                if (data.status === 'completed') {
+                    window.location.href = `/job-result/${jobId}`;
+                    return;
+                }
+                if (data.status === 'failed') {
+                    document.getElementById('msg').textContent = 'Failed. Please try again.';
+                    return;
+                }
+            } catch (e) {
+                console.error(e);
+            }
+            setTimeout(poll, 1000);
+        }
+        poll();
+    </script>
+</body>
+
+</html>

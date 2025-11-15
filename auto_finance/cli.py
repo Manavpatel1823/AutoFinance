@@ -14,6 +14,11 @@ def main(raw_args):
         raw_args=raw_args,
     )
 
- 
+
+def cli():
+    """Console script entry point (no-arg)."""
+    main(sys.argv[1:])
+
+
 if __name__ == "__main__":
     main(sys.argv[1:])

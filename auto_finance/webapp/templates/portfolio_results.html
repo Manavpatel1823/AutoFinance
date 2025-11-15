@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Portfolio Analysis Results</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+            margin: 2rem;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+        }
+
+        th,
+        td {
+            border: 1px solid #e5e7eb;
+            padding: 8px;
+            text-align: left;
+        }
+
+        th {
+            background: #f3f4f6;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        a {
+            color: #2563eb;
+            text-decoration: none;
+        }
+
+        .error {
+            color: #b91c1c;
+            font-weight: 600;
+        }
+
+        .grid {
+            display: grid;
+            gap: 1rem;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        }
+
+        .card {
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 1rem;
+        }
+
+        ul {
+            margin: 0;
+            padding-left: 1rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h1>Portfolio Analysis Results</h1>
+        <a href="/">Back</a>
+    </div>
+    <p>Generated at: {{ generated_at }}</p>
+
+    {% if not success %}
+    <p class="error">Error: {{ error }}</p>
+    {% endif %}
+
+    {% set pa = (data or {}).get('portfolio_analysis', {}) %}
+    {% set metrics = pa.get('metrics', {}) %}
+
+    <div class="grid">
+        <div class="card">
+            <h3>Portfolio Summary</h3>
+            <p>Total Value: ${{ '%.2f' % metrics.get('total_value', 0) }}</p>
+            <p>Risk Score: {{ '%.1f' % metrics.get('risk_score', 0) }}/100</p>
+            <p>Diversity Score: {{ '%.2f' % metrics.get('diversity_score', 0) }}</p>
+        </div>
+        <div class="card">
+            <h3>Strategy</h3>
+            {% set strat = (data or {}).get('strategy', {}) %}
+            <p><strong>Summary:</strong> {{ strat.get('summary', '') }}</p>
+            <p><strong>Risk Mgmt:</strong> {{ strat.get('risk_management', '') }}</p>
+            <p><strong>Sector Advice:</strong> {{ strat.get('sector_advice', '') }}</p>
+        </div>
+    </div>
+
+    <h3>Recommendations</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Action</th>
+                <th>Symbol</th>
+                <th>Shares</th>
+                <th>Reason</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for rec in pa.get('recommendations', []) %}
+            <tr>
+                <td>{{ rec.get('action', '') }}</td>
+                <td>{{ rec.get('symbol', '') }}</td>
+                <td>{{ rec.get('shares', '') }}</td>
+                <td>{{ rec.get('reason', '') }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <h3>Tax Implications</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Action</th>
+                <th>Impact</th>
+                <th>Mitigation</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for tax in pa.get('tax_implications', []) %}
+            <tr>
+                <td>{{ tax.get('action', '') }}</td>
+                <td>{{ tax.get('tax_impact', '') }}</td>
+                <td>{{ tax.get('mitigation', '') }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</body>
+
+</html>

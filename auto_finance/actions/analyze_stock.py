@@ -94,6 +94,7 @@ def export_to_csv(results: List[AgentResponse], output_file: str):
     output_path = Path(output_file)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     
+    
     rows = []
     for result in results:
         if result.success:
@@ -207,6 +208,7 @@ def setup(subparsers):
     analyze_stock_parser.add_argument(
         "--output-csv",
         required=False,
+        default="AutoFinance/auto-finance/build/output.csv",
         help="Path to output CSV file (optional)"
     )
     

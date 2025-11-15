@@ -32,6 +32,8 @@ def load_config():
     
     config = {
         'google_api_key': os.getenv('GOOGLE_API_KEY'),
+        'google_model_name': os.getenv('GOOGLE_MODEL_NAME', 'gemini-2.5-pro'), #gemini-1.5-flash
+        'google_temperature': float(os.getenv('GOOGLE_TEMPERATURE', '0.3')),
         'finnhub_key': os.getenv('FINNHUB_KEY'),
         'log_level': log_level,
     }
