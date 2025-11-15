@@ -46,6 +46,7 @@ htmlcov/
 config.local.py
 
 # Cache
-cache/*
+.cache/
+cache/
 
-.ipynb_checkpoints/*
+.ipynb_checkpoints/

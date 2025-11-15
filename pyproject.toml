@@ -1,53 +1,60 @@
-[tool.poetry]
+[project]
 name = "auto-finance"
 version = "0.1.0"
 description = "portfolio management with genAI"
-authors = ["Your Name <you@example.com>"]
+authors = [
+    { name = "Your Name", email = "you@example.com" }
+]
 readme = "README.md"
+requires-python = ">=3.9,<3.14"
+dependencies = [
+    "google-generativeai>=0.8.3",
+    "langgraph>=0.2.60",
+    "yfinance>=0.2.36",
+    "pandas>=2.1.4",
+    "numpy>=1.26.2",
+    "requests>=2.31.0",
+    "beautifulsoup4>=4.12.2",
+    "pydantic>=2.5.2",
+    "langchain>=0.3.13",
+    "langchain-openai>=0.2.14",
+    "transformers>=4.47.1",
+    "tensorflow==2.16.2",
+    "tf-keras==2.16.0",
+    "langchain-google-genai>=2.0.7",
+    "anthropic>=0.42.0",
+    "dependency-injector>=4.44.0",
+    "python-dotenv>=1.0.1",
+    "finnhub-python>=2.4.22",
+    "torch==2.0.0",
+    "newspaper3k>=0.2.8",
+    "trafilatura>=1.6.4",
+    "nltk>=3.8.1",
+    "sentencepiece>=0.2.0",
+    "protobuf>=4.25.3",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "jinja2>=3.1.4",
+    "python-multipart>=0.0.9",
+]
 
-[tool.poetry.dependencies]
-python = ">=3.9,<3.14"
-google-generativeai = "^0.8.3"
-langgraph = "^0.2.60"
-yfinance = "^0.2.36"
-pandas = "^2.1.4"
-numpy = "^1.26.2"
-requests = "^2.31.0"
-beautifulsoup4 = "^4.12.2"
-pydantic = "^2.5.2"
-langchain = "^0.3.13"
-langchain-openai = "^0.2.14"
-transformers = "^4.47.1"
-tensorflow = "2.16.2"
-tf-keras = "2.16.0"
-langchain-google-genai = "^2.0.7"
-anthropic = "^0.42.0"
-dependency-injector = "^4.44.0"
-python-dotenv = "^1.0.1"
-finnhub-python = "^2.4.22"
-torch = "2.0.0"
-newspaper3k = "^0.2.8"
-trafilatura = "^1.6.4"
-nltk = "^3.8.1"
-sentencepiece = "^0.2.0"
-protobuf = "^4.25.3"
-fastapi = "^0.115.0"
-uvicorn = {version = "^0.30.0", extras = ["standard"]}
-jinja2 = "^3.1.4"
-python-multipart = "^0.0.9"
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.3",
+    "pytest-cov>=4.1.0",
+    "black>=23.12.1",
+    "isort>=5.13.2",
+    "flake8>=6.1.0",
+    "mypy>=1.7.1",
+]
 
-
-[tool.poetry.group.dev.dependencies]
-pytest = "^7.4.3"
-pytest-cov = "^4.1.0"
-black = "^23.12.1"
-isort = "^5.13.2"
-flake8 = "^6.1.0"
-mypy = "^1.7.1"
+[project.scripts]
+auto_finance = "auto_finance.cli:cli"
+auto_finance_web = "auto_finance.webapp.app:run"
 
 [build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
 [tool.black]
 line-length = 88
@@ -57,12 +64,8 @@ target-version = ['py39']
 profile = "black"
 multi_line_output = 3
 
-[tool.myp]
+[tool.mypy]
 python_version = "3.9"
 warn_return_any = true
 warn_unused_configs = true
 disallow_untyped_defs = true
-
-[tool.poetry.scripts]
-auto_finance = "auto_finance.cli:cli"
-auto_finance_web = "auto_finance.webapp.app:run"

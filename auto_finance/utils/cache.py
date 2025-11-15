@@ -13,7 +13,7 @@ class CacheConfig(BaseModel):
     """Configuration for cache behavior"""
     memory_ttl: int = 900  # 15 minutes in seconds
     disk_ttl: int = 86400  # 24 hours in seconds
-    base_cache_dir: Path = Path("cache")
+    base_cache_dir: Path = Path(".cache")
     
 class CacheEntry(BaseModel, Generic[T]):
     """Generic cache entry structure"""
